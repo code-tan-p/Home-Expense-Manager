@@ -9,13 +9,68 @@
 
     <div th:replace="~{fragments :: messages}"></div>
 
+    <section class="card attention" id="first-month" th:if="${!firstMonths.isEmpty()}">
+        <h2>Check the first month's salary</h2>
+        <p class="meta">Before 27 November 2026, a monthly worker added partway through a month had only the days from their
+            start counted as that month's working days, so their first month could be paid as a full month. Choose what
+            to do for each person. Nothing changes until you choose.</p>
+        <ul class="clean">
+            <li th:each="f : ${firstMonths}">
+                <div class="row">
+                    <span><strong th:text="${f.worker().name}">Name</strong>,
+                        started <span th:text="${#temporals.format(f.start(), 'd MMM yyyy')}">30 Oct 2026</span>
+                        <span class="meta" th:text="'(' + ${f.missingDays()} + (${f.missingDays() == 1} ? ' working day' : ' working days') + ' of ' + ${#temporals.format(f.month(), 'MMMM')} + ' before the start were not counted)'"></span></span>
+                    <span class="badge wait" th:if="${f.state().name() == 'FIXABLE'}">Month not closed</span>
+                    <span class="badge off" th:if="${f.state().name() == 'REOPEN_FIRST'}">Days closed</span>
+                    <span class="badge done" th:if="${f.state().name() == 'SETTLED'}">Settled</span>
+                </div>
+                <p class="meta" th:if="${f.differencePaise() != null}">
+                    Salary paid for the month: <strong th:text="${T(com.homeexpense.money.Money).format(f.recordedPaise())}">₹3000.00</strong>.
+                    Shared over the whole month it would be <strong th:text="${T(com.homeexpense.money.Money).format(f.correctPaise())}">₹193.55</strong>,
+                    a difference of <strong th:text="${T(com.homeexpense.money.Money).format(f.differencePaise())}">₹2806.45</strong>.</p>
+                <form th:if="${f.state().name() == 'FIXABLE'}" th:action="@{/staff/first-month/fix}" method="post" class="actions"
+                      data-confirm="Set the same weekdays from the first of the month? The first month's salary will then be shared over all its working days.">
+                    <input type="hidden" name="workerId" th:value="${f.worker().id}">
+                    <input type="hidden" name="start" th:value="${f.start()}">
+                    <button class="btn primary" type="submit">Fix the weekdays</button>
+                </form>
+                <p class="meta" th:if="${f.state().name() == 'REOPEN_FIRST'}">The month's days are closed. Open
+                    <a th:href="@{/settlement/{id}(id=${f.worker().id}, month=${f.month()})}">its month-end</a>, reopen the days, then come back here.</p>
+                <details class="activity" th:if="${f.state().name() == 'SETTLED' and f.differencePaise() != null and f.differencePaise() > 0}">
+                    <summary>Take the difference off a later month</summary>
+                    <form th:action="@{/staff/first-month/correct}" method="post" class="actions" style="margin-top:.75rem">
+                        <input type="hidden" name="workerId" th:value="${f.worker().id}">
+                        <input type="hidden" name="start" th:value="${f.start()}">
+                        <label class="meta">Month <input class="small" type="month" name="laterMonth" required th:value="${f.month().plusMonths(1)}"></label>
+                        <label class="meta"><input type="checkbox" name="owed" value="yes"> money they owe me</label>
+                        <input class="small" type="text" name="reason" maxlength="200" required placeholder="Reason" aria-label="Reason"
+                               value="First month counted as a full month by mistake">
+                        <button class="btn" type="submit">Take it off</button>
+                    </form>
+                    <p class="meta">Or reopen <a th:href="@{/settlement/{id}(id=${f.worker().id}, month=${f.month()})}">the settled month</a>
+                        and fix the weekdays here.</p>
+                </details>
+                <details class="activity">
+                    <summary>Keep it as it is</summary>
+                    <form th:action="@{/staff/first-month/keep}" method="post" class="actions" style="margin-top:.75rem">
+                        <input type="hidden" name="workerId" th:value="${f.worker().id}">
+                        <input type="hidden" name="start" th:value="${f.start()}">
+                        <input class="small" type="text" name="reason" maxlength="200" required placeholder="Why? For example: full month agreed" aria-label="Reason">
+                        <button class="btn" type="submit">Keep it</button>
+                    </form>
+                </details>
+            </li>
+        </ul>
+    </section>
+
     <p class="noprint" th:if="${rows.size() > 3}">
         <input type="search" id="staffSearch" placeholder="Search staff by name" aria-label="Search staff by name" autocomplete="off">
     </p>
+    <div class="card-grid" th:if="${!rows.isEmpty()}">
     <section class="card person-card" th:each="r : ${rows}" th:attr="data-name=${#strings.toLowerCase(r.worker().name)}">
         <div class="row">
             <div class="person">
-                <div class="avatar" th:text="${#strings.substring(r.worker().name, 0, 1)}">A</div>
+                <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(r.worker().name, 0, 1))}">A</div>
                 <div>
                     <div class="name" th:text="${r.worker().name}">Anita Sharma</div>
                     <div class="meta">
@@ -54,14 +109,22 @@
                 <input class="small" type="date" name="from" th:value="${today}" required aria-label="Starting on">
                 <button class="btn" type="submit">Save weekdays</button>
             </form>
-            <form class="actions" th:action="@{/staff/{id}/stop(id=${r.worker().id})}" method="post" style="margin-top:.75rem">
+            <div class="flash notice" th:if="${!r.warnings().isEmpty()}" style="margin:.75rem 0 0">
+                <strong>Money still open for <span th:text="${r.worker().name}">Name</span>:</strong>
+                <ul class="plain"><li th:each="w : ${r.warnings()}" th:text="${w}">warning</li></ul>
+                <span>They can still be marked as no longer working. Nothing is deleted, and these stay on the Pay pages.</span>
+            </div>
+            <form class="actions" th:action="@{/staff/{id}/stop(id=${r.worker().id})}" method="post" style="margin-top:.75rem"
+                  th:attr="data-confirm='Mark ' + ${r.worker().name} + ' as no longer working from the day after the date chosen? Their records are all kept.'">
                 <span class="meta">Last working day:</span>
                 <input class="small" type="date" name="last" th:value="${today}" required aria-label="Last working day">
-                <label class="meta"><input type="checkbox" required style="width:auto"> Yes, they have left</label>
+                <label class="meta"><input type="checkbox" required> Yes, they have left</label>
                 <button class="btn caution" type="submit">No longer working</button>
             </form>
         </details>
     </section>
+    </div>
+    <p class="meta noprint" id="staffNoMatch" hidden>Nobody matches that name.</p>
 
     <div class="card empty" th:if="${rows.isEmpty()}">No workers yet. Add the first one below.</div>
 
@@ -93,12 +156,19 @@
             <div class="days" style="margin-bottom:1.25rem">
                 <label th:each="d : ${days}">
                     <input type="checkbox" name="days" th:value="${d.name()}" th:checked="${d.value &lt;= 6}">
-                    <span th:text="${#strings.substring(d.name(), 0, 3)}">MON</span>
+                    <span th:text="${#strings.capitalize(#strings.toLowerCase(#strings.substring(d.name(), 0, 3)))}">Mon</span>
                 </label>
             </div>
             </div>
             <button class="btn primary" type="submit">Add worker</button>
         </form>
+        <details class="activity">
+            <summary>Job not in the list? Add it</summary>
+            <form class="actions" th:action="@{/staff/jobs}" method="post" style="margin-top:.75rem">
+                <input class="small" type="text" name="name" maxlength="50" required placeholder="For example Night guard" aria-label="Name of the job">
+                <button class="btn" type="submit">Add job</button>
+            </form>
+        </details>
         <script>
             // The job picks the usual pay type, and the amount label always says what is being entered.
             (function () {
@@ -133,11 +203,16 @@
         (function () {
             var box = document.getElementById('staffSearch');
             if (!box) { return; }
+            var none = document.getElementById('staffNoMatch');
             box.addEventListener('input', function () {
                 var q = box.value.trim().toLowerCase();
+                var shown = 0;
                 document.querySelectorAll('.person-card').forEach(function (card) {
-                    card.style.display = card.getAttribute('data-name').indexOf(q) >= 0 ? '' : 'none';
+                    var match = card.getAttribute('data-name').indexOf(q) >= 0;
+                    card.style.display = match ? '' : 'none';
+                    shown += match ? 1 : 0;
                 });
+                none.hidden = shown > 0;
             });
         })();
     </script>

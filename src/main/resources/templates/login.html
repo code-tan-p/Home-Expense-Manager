@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{fragments :: header('login')}"></header>
 <main>
-    <section class="card" style="max-width:26rem;margin:2rem auto">
+    <section class="card auth-card">
         <h1>Sign in</h1>
         <p class="sub">Use the email and password you signed up with.</p>
         <div class="flash error" th:if="${param.error}" role="alert">That email or password is not right. Please try again.</div>

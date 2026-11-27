@@ -40,10 +40,12 @@ public class DashboardController {
     private final Clock clock;
     private final CalendarService calendar;
     private final PayService payService;
+    private final com.homeexpense.service.FirstMonthCheckService firstMonth;
 
     public DashboardController(WorkerService workers, DailyWorkService dailyWork, EarningsService earnings,
                                SettlementService settlements, PaymentRepository payments, PaymentVoidRepository voids, Clock clock,
-                               CalendarService calendar, PayService payService) {
+                               CalendarService calendar, PayService payService, com.homeexpense.service.FirstMonthCheckService firstMonth) {
+        this.firstMonth = firstMonth;
         this.calendar = calendar;
         this.payService = payService;
         this.workers = workers;
@@ -114,6 +116,7 @@ public class DashboardController {
         model.addAttribute("advancePaise", advances);
         model.addAttribute("alerts", alerts);
         model.addAttribute("recent", recent.stream().limit(5).toList());
+        model.addAttribute("firstMonthCount", firstMonth.findAll().size());
         return "overview";
     }
 

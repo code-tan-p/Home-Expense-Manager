@@ -8,11 +8,13 @@
     <p class="sub">How the amount to pay was put together, what has been paid, and every earlier version.</p>
     <p class="noprint actions">
         <a class="btn tiny" th:href="@{/pay(month=${month})}">&larr; Monthly Pay</a>
-        <a class="btn tiny" th:href="@{/settlement/{id}(id=${worker.id}, month=${previous})}">Earlier month</a>
-        <strong th:text="${#temporals.format(month, 'MMMM yyyy')}">October 2026</strong> ·
-        <a class="btn tiny" th:href="@{/settlement/{id}(id=${worker.id}, month=${next})}">Later month</a>
         <a class="btn tiny" th:href="@{/pay/history/{id}(id=${worker.id})}">Payments</a>
     </p>
+    <div class="toolbar noprint">
+        <a class="btn" th:href="@{/settlement/{id}(id=${worker.id}, month=${previous})}" aria-label="Earlier month">&larr;</a>
+        <span class="date" th:text="${#temporals.format(month, 'MMMM yyyy')}">October 2026</span>
+        <a class="btn" th:href="@{/settlement/{id}(id=${worker.id}, month=${next})}" aria-label="Later month">&rarr;</a>
+    </div>
 
     <div th:replace="~{fragments :: messages}"></div>
 
@@ -20,6 +22,7 @@
         <p>This month has not been closed yet, so there is no month-end picture. Close it from Monthly Pay when all days are recorded.</p>
     </section>
 
+    <div class="card-grid wide">
     <section class="card" th:if="${view != null}">
         <h2>
             <span th:text="${#temporals.format(month, 'MMMM yyyy')}">October 2026</span>
@@ -37,41 +40,162 @@
                 <td class="num" th:text="${T(com.homeexpense.money.Money).format(view.allocatedPaise())}">₹0.00</td></tr>
             <tr th:if="${view.carriedOutPaise() != 0}"><td>Carried to a later month</td>
                 <td class="num" th:text="${T(com.homeexpense.money.Money).format(view.carriedOutPaise())}">₹0.00</td></tr>
-            <tr><td><strong>Still to pay</strong></td>
+            <tr th:if="${view.outstandingPaise() >= 0}"><td><strong>Still to pay</strong></td>
                 <td class="num" th:text="${T(com.homeexpense.money.Money).format(view.outstandingPaise())}">₹0.00</td></tr>
+            <tr th:if="${view.outstandingPaise() < 0}"><td><strong>Paid more than the amount to pay</strong></td>
+                <td class="num" th:text="${T(com.homeexpense.money.Money).format(-view.outstandingPaise())}">₹0.00</td></tr>
             <tr th:if="${view.unallocatedCreditPaise() > 0}"><td>Paid but not yet placed against a month</td>
                 <td class="num" th:text="${T(com.homeexpense.money.Money).format(view.unallocatedCreditPaise())}">₹0.00</td></tr>
         </table>
+        <div class="flash error" th:if="${!view.blockers().isEmpty()}" role="alert">
+            <strong>Before this month can be settled:</strong>
+            <ul class="plain"><li th:each="b : ${view.blockers()}" th:text="${b}">blocker</li></ul>
+        </div>
         <ul th:if="${!view.warnings().isEmpty()}">
             <li class="meta" th:each="w : ${view.warnings()}" th:text="${w}">warning</li>
         </ul>
     </section>
 
+    <!-- An open month: the decisions that finish it. Nothing here is decided for the user. -->
+    <section class="card" th:if="${open}">
+        <h2>Finish this month</h2>
+        <p class="meta">The days and pay are closed. Choose the rounding if you want any, then settle the month.</p>
+
+        <form th:action="@{/settlement/{id}/rounding(id=${worker.id})}" method="post" class="actions">
+            <input type="hidden" name="month" th:value="${month}">
+            <label class="meta" for="roundingMode">Rounding</label>
+            <select id="roundingMode" name="mode">
+                <option th:each="o : ${roundings}" th:value="${o.name()}" th:text="${o.label}"
+                        th:selected="${o == view.version().roundingMode}">Exact amount</option>
+            </select>
+            <button class="btn" type="submit">Use this rounding</button>
+        </form>
+        <p class="meta" th:if="${view.version().roundingPaise != 0}">
+            Rounding adds <strong th:text="${T(com.homeexpense.money.Money).format(view.version().roundingPaise)}">₹0.00</strong>.
+            Choose "Exact amount" to undo it.</p>
+
+        <div th:if="${view.version().shortfallPaise > 0 and !view.blockers().isEmpty()}" class="activity">
+            <h2>Deductions larger than the pay</h2>
+            <p class="meta">The deductions for this month are more than what was earned. Decide what happens to the part left over.
+                It is never taken from this month's pay.</p>
+            <form th:action="@{/settlement/{id}/shortfall(id=${worker.id})}" method="post">
+                <input type="hidden" name="month" th:value="${month}">
+                <div class="form-grid">
+                    <div><label for="shortChoice">What to do</label>
+                        <select id="shortChoice" name="choice" required>
+                            <option value="CARRY">Take it from a later month</option>
+                            <option value="TO_ADVANCE">Count it as an advance (only money they owe)</option>
+                            <option value="PENDING">Leave it pending for now</option>
+                        </select></div>
+                    <div><label for="shortAmount">Amount (₹, leave empty for all of it)</label>
+                        <input id="shortAmount" type="text" name="amount" inputmode="decimal"></div>
+                    <div><label for="shortMonth">Later month (for "take it from a later month")</label>
+                        <input id="shortMonth" type="month" name="laterMonth" th:value="${next}"></div>
+                    <div><label for="shortReason">Reason</label>
+                        <input id="shortReason" type="text" name="reason" maxlength="200" required></div>
+                </div>
+                <button class="btn" type="submit">Save this decision</button>
+            </form>
+        </div>
+
+        <form th:if="${view.blockers().isEmpty()}" th:action="@{/settlement/{id}/settle(id=${worker.id})}" method="post" class="activity"
+              data-confirm="Settle this month? Advances due are taken back now, and the month can only be changed again by reopening it.">
+            <input type="hidden" name="month" th:value="${month}">
+            <input type="hidden" name="expectedNetPaise" th:value="${view.version().netPayablePaise}">
+            <p>Amount to pay: <strong class="total" th:text="${T(com.homeexpense.money.Money).format(view.version().netPayablePaise)}">₹0.00</strong></p>
+
+            <div th:if="${view.outstandingPaise() > 0}">
+                <p class="meta"><strong th:text="${T(com.homeexpense.money.Money).format(view.outstandingPaise())}">₹0.00</strong> is still unpaid. What should happen to it?</p>
+                <label class="meta"><input type="radio" name="outstanding" value="LEAVE_OUTSTANDING" checked> Keep it as still to pay for this month</label>
+                <label class="meta"><input type="radio" name="outstanding" value="CARRY_FORWARD"> Move it to a later month's pay</label>
+            </div>
+            <div th:if="${view.outstandingPaise() < 0}">
+                <p class="meta"><strong th:text="${T(com.homeexpense.money.Money).format(-view.outstandingPaise())}">₹0.00</strong> more was paid than the
+                    amount to pay. What does the extra money stand for?</p>
+                <label class="meta"><input type="radio" name="overpayment" value="TO_ADVANCE" required> An advance, taken back from later pay</label>
+                <label class="meta"><input type="radio" name="overpayment" value="CARRY" required> Take it off a later month's pay</label>
+                <label class="meta"><input type="radio" name="overpayment" value="PENDING" required> Not sure yet: leave it pending</label>
+            </div>
+            <div class="form-grid" th:if="${view.outstandingPaise() != 0}" style="margin-top:.75rem">
+                <div><label for="settleMonth">Later month (when moving an amount)</label>
+                    <input id="settleMonth" type="month" name="laterMonth" th:value="${next}"></div>
+                <div><label for="settleReason" th:text="${view.outstandingPaise() < 0} ? 'Reason' : 'Reason (when moving an amount)'">Reason</label>
+                    <input id="settleReason" type="text" name="reason" maxlength="200" th:required="${view.outstandingPaise() < 0}"></div>
+            </div>
+            <p class="actions">
+                <label class="meta"><input type="checkbox" required> Yes, settle this month</label>
+                <button class="btn primary" type="submit">Settle the month</button>
+            </p>
+        </form>
+    </section>
+
+    <section class="card" th:if="${open}">
+        <h2>Days or pay wrong?</h2>
+        <p class="meta">Open the days and pay of this month again to fix them. This version of the month-end is kept in the history.</p>
+        <form th:action="@{/settlement/{id}/reopen-days(id=${worker.id})}" method="post" class="actions"
+              data-confirm="Reopen the days and pay of this month? You can then change them and close the month again. This version stays in the history.">
+            <input type="hidden" name="month" th:value="${month}">
+            <input class="small" type="text" name="reason" maxlength="200" required placeholder="Why reopen?" aria-label="Reason">
+            <label class="meta"><input type="checkbox" name="sure" value="yes" required> Yes, reopen the days</label>
+            <button class="btn caution" type="submit">Reopen days and pay</button>
+        </form>
+    </section>
+
     <section class="card" th:if="${settled}">
         <h2>Reopen this month</h2>
         <p class="meta">Use this if the days or pay were wrong. The settled version stays in the history below.</p>
-        <form th:action="@{/settlement/{id}/reopen(id=${worker.id})}" method="post" class="actions">
+        <form th:action="@{/settlement/{id}/reopen(id=${worker.id})}" method="post" class="actions"
+              data-confirm="Reopen this settled month? Its days and pay can then be changed. The settled version stays in the history.">
             <input type="hidden" name="month" th:value="${month}">
             <input class="small" type="text" name="reason" maxlength="200" required placeholder="Why reopen?" aria-label="Reason">
-            <label class="meta"><input type="checkbox" name="sure" value="yes" required style="width:auto"> Yes, reopen it</label>
+            <label class="meta"><input type="checkbox" name="sure" value="yes" required> Yes, reopen it</label>
             <button class="btn caution" type="submit">Reopen</button>
         </form>
     </section>
 
     <section class="card" th:if="${!settled}">
         <h2>Bonus, deduction or correction</h2>
-        <p class="meta">A bonus, a deduction or a fix for this month. It shows in the list above with your reason.</p>
+        <p class="meta">A bonus, a deduction or a fix for this month. It shows in the list with your reason.</p>
         <form th:action="@{/settlement/{id}/correction(id=${worker.id})}" method="post" class="actions">
             <input type="hidden" name="month" th:value="${month}">
-            <select name="direction" aria-label="Add or take off" style="width:auto">
+            <select name="direction" aria-label="Add or take off">
                 <option value="ADD">Add to pay (bonus, extra)</option>
                 <option value="TAKE">Take off pay (deduction)</option>
             </select>
             <input class="small" type="text" name="amount" inputmode="decimal" required placeholder="Amount (₹)" aria-label="Amount">
-            <label class="meta"><input type="checkbox" name="owed" value="yes" style="width:auto"> money they owe me (for example paid by mistake)</label>
+            <label class="meta"><input type="checkbox" name="owed" value="yes"> money they owe me (for example paid by mistake)</label>
             <input class="small" type="text" name="reason" maxlength="200" required placeholder="Reason" aria-label="Reason">
             <button class="btn" type="submit">Add correction</button>
         </form>
+    </section>
+
+    <section class="card" th:if="${!adjustments.isEmpty()}">
+        <h2>Bonuses, deductions and carried amounts for this month</h2>
+        <ul class="clean">
+            <li th:each="a : ${adjustments}">
+                <div class="row">
+                    <span>
+                        <strong th:text="${T(com.homeexpense.money.Money).format(a.adjustment().amountPaise)}">₹0.00</strong>
+                        <span th:text="${a.kindText()}">Bonus</span>
+                        <span class="badge off" th:if="${a.undone()}">Undone</span>
+                        <span class="meta" th:if="${a.undone() and a.netPaise() != 0}"
+                              th:text="'(' + ${T(com.homeexpense.money.Money).format(a.netPaise())} + ' still counts)'"></span>
+                    </span>
+                    <span class="meta" th:text="${#temporals.format(a.adjustment().adjustmentDate, 'd MMM yyyy')}">1 Oct 2026</span>
+                </div>
+                <div class="meta" th:text="'Reason: ' + ${a.adjustment().reason}">Reason</div>
+                <details class="activity" th:if="${a.canUndo()}">
+                    <summary>Undo this</summary>
+                    <form th:action="@{/settlement/{id}/undo-adjustment(id=${worker.id})}" method="post" class="actions" style="margin-top:.75rem"
+                          data-confirm="Undo this? An opposite entry is added; the original stays in the list.">
+                        <input type="hidden" name="month" th:value="${month}">
+                        <input type="hidden" name="adjustmentId" th:value="${a.adjustment().id}">
+                        <input class="small" type="text" name="reason" maxlength="200" required placeholder="Why undo it?" aria-label="Reason for undoing">
+                        <button class="btn caution" type="submit">Undo</button>
+                    </form>
+                </details>
+            </li>
+        </ul>
     </section>
 
     <section class="card" th:if="${view != null and !settled and view.carriedOutPaise() == 0 and view.outstandingPaise() < 0}">
@@ -87,11 +211,12 @@
 
     <section class="card" th:if="${!history.isEmpty()}">
         <h2>Earlier versions</h2>
-        <ul>
+        <ul class="clean">
             <li th:each="v : ${history}">
                 Version <strong th:text="${v.versionNo}">1</strong>:
                 <span th:text="${T(com.homeexpense.money.Money).format(v.netPayablePaise)}">₹0.00</span>
                 <span class="badge done" th:if="${v.status.name() == 'SETTLED' and v.supersededAt == null}">Settled</span>
+                <span class="badge wait" th:if="${v.status.name() == 'OPEN' and v.supersededAt == null}">Open</span>
                 <span class="badge off" th:if="${v.supersededAt != null}">Replaced</span>
                 <span class="meta" th:if="${v.supersededReason != null}" th:text="'· ' + ${v.supersededReason}"></span>
             </li>
@@ -100,6 +225,7 @@
 
     <section class="card" th:if="${!advances.isEmpty()}">
         <h2>Advances</h2>
+        <div class="tablewrap">
         <table class="breakdown">
             <tr><th>Given</th><th>Amount</th><th>Taken back</th><th>Still to take back</th></tr>
             <tr th:each="a : ${advances}">
@@ -109,8 +235,10 @@
                 <td class="num" th:text="${T(com.homeexpense.money.Money).format(a.balancePaise())}">₹0.00</td>
             </tr>
         </table>
-        <p class="meta">An advance is taken back automatically from the next month that is closed.</p>
+        </div>
+        <p class="meta">An advance is taken back automatically from the next month that is settled.</p>
     </section>
+    </div>
 </main>
 </body>
 </html>

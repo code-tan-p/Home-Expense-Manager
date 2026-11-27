@@ -13,22 +13,49 @@ it works out what each person has earned in the month, exactly to the paisa.
    **Our holiday**, **On leave** or **Didn't come** when someone did not work. Wrong tap? Press **Undo**.
 3. **Monthly Pay**: see what each person earned, what was paid so far and what is still to pay.
    Type the amount and press **Record payment**. **Give an advance** for money ahead of pay.
-   After a month ends, press **Close this month**. If someone did not come, answer **Reduce pay for
-   this day?** on the Today screen first.
-4. **Backup**: download one file with all your records and keep it safe. To go back to a backup,
-   choose the file on the same page and start the program again.
+   After a month ends, press **Close this month** (choose rounding to the rupee there if you want it;
+   the exact amount is the default). If someone did not come, answer **Reduce pay for this day?** on
+   the Today screen first. If closing needs a decision (a deduction larger than the pay, or more paid
+   than the month's amount), the **Month-end** screen opens with the choices; nothing is decided for you.
+4. **Month-end** (from Monthly Pay): see how the amount was put together, change rounding, settle with
+   your own choice for an unpaid or overpaid balance, reopen the days or the whole month with a reason,
+   and add or undo a bonus or deduction. Every earlier version stays listed.
+5. **Profile** (from Staff): fix a pay amount typed wrongly (only while no worked-out pay uses it),
+   agree extra-work pay for a salaried worker (a day off, or extra hours), and see the full change history.
+6. **Backup**: download one file with all your records and keep it safe. To go back to a backup,
+   choose the file on the same page; it replaces your records straight away after it has been checked.
+7. **Reports**: find a worker or show one job (the total adds up only the rows shown), and download
+   the month as **Excel** (salary, payments and advances, amounts as numbers), as a **PDF**, or as CSV.
+   Each worker's salary slip can be downloaded as a PDF. A download is not a backup.
+8. **Payments** (from Monthly Pay): money that is paid but not yet placed against a month is shown on
+   each payment, with the choice to place it on a closed month or to count it as an advance. Nothing is
+   placed or turned into an advance without your choice.
+9. **First month check** (Staff page, when needed): monthly workers added partway through a month before
+   27 November 2026 may have had their first month counted as a full month. For each, choose to fix
+   the weekdays (month not closed), take the difference off a later month (month settled), or keep it.
+
+On **Today**, recording a day updates the page in place without jumping to the top. Opening a day from the
+**Calendar** goes straight to that worker on Today. Steps that change a lot (closing, settling, reopening,
+undoing a correction, marking someone as left, restoring a backup, deleting the account) ask once more
+in plain words before going ahead.
+
+The menu is on the left (a slide-in menu on a phone). At its foot are the colour choice
+(**Light**, **Dark**, or **System** to follow the device), your account and **Sign out**.
 
 ## Known limits (version 1)
 
 - One login per household: no separate roles for family members. A form post that came from another website is
   always refused (`SameOriginFilter`).
-- Closing a month leaves any unpaid amount as "still to pay" (it is not carried to the next month),
-  and turns any overpayment into an advance. Reopening a closed month, corrections to payments and
-  settlement adjustments have no screens yet; the services exist and are tested.
+- Closing a month from Monthly Pay leaves any unpaid amount as "still to pay". To carry it to a later
+  month instead, settle from the Month-end screen. An overpayment is never turned into an advance
+  without your choice.
+- Shifts and extra-task rates exist in the services but have no screens: the screens use one daily task.
+- PDF reports embed the DejaVu Sans font (for the rupee sign); its licence is in
+  `src/main/resources/fonts/LICENSE-DejaVu.txt`. PDFs are made with OpenPDF 3.0.6 (LGPL-2.1 / MPL-2.0).
 - An advance is taken back from the next month closed after it was given, never from an earlier month.
 - Changing pay or weekdays only works from a date with no recorded work or finished earnings after it.
-- Restoring a backup takes effect the next time the program starts. The records it replaced are kept
-  as `home-expense.db.before-restore`.
+- Restoring a backup takes effect straight away. The records it replaced are kept beside the
+  household's file as `<number>.db.before-restore` in the `households` folder.
 - Leave rule (as in the original project): approved leave is unpaid for monthly-salary staff
   (one day's pay is taken off); a household holiday is paid. Pinned by `BreakItTest`.
 - Opening Monthly Pay recalculates in memory only; nothing is saved until a month is closed.

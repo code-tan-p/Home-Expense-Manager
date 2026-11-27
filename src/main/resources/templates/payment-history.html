@@ -21,10 +21,17 @@
         </ul>
     </section>
 
+    <div class="flash notice" th:if="${unplacedPaise > 0}" role="status">
+        <strong th:text="${T(com.homeexpense.money.Money).format(unplacedPaise)}">₹0.00</strong> is paid but not yet placed
+        against a month. Payments made before a month is closed are placed on it when you close the month. Anything left
+        after that waits for you: place it on a month, or count it as an advance, below.
+    </div>
+
     <section class="card empty" th:if="${lines.isEmpty()}">
         <p>No payments recorded yet.</p>
     </section>
 
+    <div class="card-grid" th:if="${!lines.isEmpty()}">
     <section class="card" th:each="l : ${lines}">
         <div class="row">
             <div>
@@ -35,13 +42,36 @@
                 </div>
                 <div class="meta">
                     <span th:text="${#temporals.format(l.payment().paidOn, 'd MMM yyyy')}">1 Jan 2026</span> ·
-                    <span th:text="${l.payment().method}">CASH</span>
+                    <span th:text="${l.payment().method.label}">Cash</span>
                     <span th:if="${l.payment().reference != null}"> · ref <span th:text="${l.payment().reference}">ref</span></span>
                     <span th:if="${l.payment().note != null}"> · <span th:text="${l.payment().note}">note</span></span>
                 </div>
                 <div class="meta" th:if="${!l.current()}">Replaced because: <span th:text="${l.voided().reason}">reason</span></div>
+                <div th:if="${l.current() and l.unplacedPaise() > 0}"><span class="badge wait"
+                     th:text="${T(com.homeexpense.money.Money).format(l.unplacedPaise())} + ' not placed yet'">₹0.00 not placed yet</span></div>
             </div>
         </div>
+        <details class="activity" th:if="${l.current() and l.unplacedPaise() > 0}">
+            <summary>Place it against a month</summary>
+            <form class="actions" th:action="@{/pay/history/{id}/place(id=${worker.id})}" method="post" style="margin-top:.75rem">
+                <input type="hidden" name="paymentId" th:value="${l.payment().id}">
+                <label class="meta">Month <input class="small" type="month" name="month" required
+                       th:value="${T(java.time.YearMonth).from(l.payment().paidOn)}"></label>
+                <input class="small" type="text" name="amount" inputmode="decimal" placeholder="Amount (all if empty)" aria-label="Amount">
+                <button class="btn" type="submit">Place it</button>
+            </form>
+            <p class="meta">Only a month that is closed and still has something to pay can take it.</p>
+        </details>
+        <details class="activity" th:if="${l.current() and l.unplacedPaise() > 0}">
+            <summary>Count it as an advance</summary>
+            <form class="actions" th:action="@{/pay/history/{id}/to-advance(id=${worker.id})}" method="post" style="margin-top:.75rem"
+                  data-confirm="Count this money as an advance? It will be taken back from later pay.">
+                <input type="hidden" name="paymentId" th:value="${l.payment().id}">
+                <input class="small" type="text" name="amount" inputmode="decimal" placeholder="Amount (all if empty)" aria-label="Amount">
+                <input class="small" type="text" name="reason" maxlength="200" required placeholder="Why?" aria-label="Reason">
+                <button class="btn" type="submit">Count as advance</button>
+            </form>
+        </details>
         <details class="activity" th:if="${l.current()}">
             <summary>Correct this payment</summary>
             <form class="actions" th:action="@{/pay/history/{id}/correct(id=${worker.id})}" method="post" style="margin-top:.75rem">
@@ -49,9 +79,9 @@
                 <input class="small" type="text" name="amount" inputmode="decimal" required aria-label="Right amount"
                        th:value="${T(com.homeexpense.money.Money).plain(l.payment().amountPaise)}">
                 <input class="small" type="date" name="paidOn" required aria-label="Date paid" th:value="${l.payment().paidOn}">
-                <select name="method" aria-label="How it was paid" style="width:auto">
+                <select name="method" aria-label="How it was paid">
                     <option th:each="m : ${methods}" th:value="${m.name()}" th:selected="${m == l.payment().method}"
-                            th:text="${m.name() == 'UPI' ? 'UPI' : (m.name() == 'CASH' ? 'Cash' : (m.name() == 'OTHER' ? 'Other' : 'Bank transfer'))}">Cash</option>
+                            th:text="${m.label}">Cash</option>
                 </select>
                 <input class="small" type="text" name="reference" maxlength="60" placeholder="Reference" aria-label="Reference"
                        th:value="${l.payment().reference}">
@@ -60,6 +90,7 @@
             </form>
         </details>
     </section>
+    </div>
 </main>
 </body>
 </html>

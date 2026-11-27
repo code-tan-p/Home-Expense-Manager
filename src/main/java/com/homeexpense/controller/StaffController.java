@@ -58,17 +58,24 @@ public class StaffController {
         }
     }
 
-    public record StaffRow(Worker worker, boolean active, String payText, java.util.Set<DayOfWeek> days, boolean monthly) {
+    /** {@code warnings}: money still open for the worker, shown before they are marked as no longer working. */
+    public record StaffRow(Worker worker, boolean active, String payText, java.util.Set<DayOfWeek> days, boolean monthly,
+                           List<String> warnings) {
     }
 
     private final WorkerService workerService;
     private final PayService payService;
     private final ScheduleService scheduleService;
     private final CatalogService catalogService;
+    private final com.homeexpense.service.SettlementService settlementService;
+    private final com.homeexpense.service.FirstMonthCheckService firstMonth;
     private final Clock clock;
 
     public StaffController(WorkerService workerService, PayService payService, ScheduleService scheduleService,
-                           CatalogService catalogService, Clock clock) {
+                           CatalogService catalogService, com.homeexpense.service.SettlementService settlementService,
+                           com.homeexpense.service.FirstMonthCheckService firstMonth, Clock clock) {
+        this.firstMonth = firstMonth;
+        this.settlementService = settlementService;
         this.workerService = workerService;
         this.payService = payService;
         this.scheduleService = scheduleService;
@@ -81,9 +88,11 @@ public class StaffController {
         LocalDate today = LocalDate.now(clock);
         List<StaffRow> rows = new ArrayList<>();
         for (Worker worker : workerService.listAllWorkers()) {
-            rows.add(new StaffRow(worker, workerService.isActiveToday(worker.getId()), payText(worker, today),
+            boolean active = workerService.isActiveToday(worker.getId());
+            rows.add(new StaffRow(worker, active, payText(worker, today),
                     currentDays(worker.getId(), today),
-                    payService.primaryModelOn(worker.getId(), today).filter(m -> m == PaymentModel.MONTHLY_SALARY).isPresent()));
+                    payService.primaryModelOn(worker.getId(), today).filter(m -> m == PaymentModel.MONTHLY_SALARY).isPresent(),
+                    active ? settlementService.deactivationWarnings(worker.getId()) : List.of()));
         }
         model.addAttribute("page", "staff");
         model.addAttribute("rows", rows);
@@ -91,6 +100,7 @@ public class StaffController {
         model.addAttribute("choices", PayChoice.values());
         model.addAttribute("days", DayOfWeek.values());
         model.addAttribute("today", today);
+        model.addAttribute("firstMonths", firstMonth.findAll());
         return "staff";
     }
 
@@ -127,7 +137,10 @@ public class StaffController {
         if (days != null && !days.isEmpty()) {
             Long taskId = defaultTask().getId();
             List<NewScheduleEntry> entries = days.stream().map(day -> NewScheduleEntry.task(day, taskId)).toList();
-            scheduleService.addScheduleVersion(worker.getId(), start, entries, null);
+            // The weekdays apply from the first of the starting month, so a monthly salary for someone who starts
+            // partway through the month is prorated over that whole month's working days (CLAUDE.md section 9).
+            // Only the days from the start date are expected and paid; earlier days are outside the employment.
+            scheduleService.addScheduleVersion(worker.getId(), start.withDayOfMonth(1), entries, null);
         }
         flash.addFlashAttribute("ok", name + " was added.");
         if (!created.warnings().isEmpty()) {
@@ -142,7 +155,17 @@ public class StaffController {
     public String stop(@PathVariable Long id, @RequestParam(required = false) LocalDate last, RedirectAttributes flash) {
         LocalDate lastDay = last == null ? LocalDate.now(clock) : InputRules.requireDate(last, LocalDate.now(clock));
         workerService.deactivate(id, lastDay, null);
-        flash.addFlashAttribute("ok", workerService.getWorker(id).getName() + " is marked as no longer working here.");
+        List<String> open = settlementService.deactivationWarnings(id);
+        flash.addFlashAttribute("ok", workerService.getWorker(id).getName() + " is marked as no longer working here."
+                + (open.isEmpty() ? "" : " Still open: " + String.join(" ", open)));
+        return "redirect:/staff";
+    }
+
+    /** A job that is not in the list, for example "Night guard". The built-in jobs stay as they are. */
+    @PostMapping("/staff/jobs")
+    public String addJob(@RequestParam String name, RedirectAttributes flash) {
+        var type = workerService.addWorkerType(InputRules.limited(name, 50, "the job name"));
+        flash.addFlashAttribute("ok", "\"" + type.getName() + "\" was added to the list of jobs.");
         return "redirect:/staff";
     }
 

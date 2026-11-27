@@ -51,6 +51,15 @@ public class AttendanceHistoryController {
         model.addAttribute("previous", shown.minusMonths(1));
         model.addAttribute("next", shown.plusMonths(1));
         model.addAttribute("records", records.reversed());
+        // For each corrected record that still counts: every earlier version, oldest first, so the history is clear.
+        java.util.Map<Long, List<WorkRecord>> chains = new java.util.HashMap<>();
+        for (WorkRecord record : records) {
+            if (record.isCurrent() && record.getReplaces() != null) {
+                List<WorkRecord> chain = dailyWork.correctionChain(record.getId());
+                chains.put(record.getId(), chain.stream().filter(r -> !r.getId().equals(record.getId())).toList());
+            }
+        }
+        model.addAttribute("chains", chains);
         var cal = calendar.month(workers.getWorker(workerId), shown);
         model.addAttribute("summary", cal.summary());
         model.addAttribute("missing", cal.missingDays().stream().filter(d -> !d.equals(today)).toList());

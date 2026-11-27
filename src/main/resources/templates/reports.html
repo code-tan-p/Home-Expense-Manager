@@ -5,14 +5,17 @@
 <header th:replace="~{fragments :: header('reports')}"></header>
 <main>
     <h1>Reports</h1>
-    <p class="sub">Monthly salary report and payments. Print this page or download the spreadsheet files.</p>
-    <p class="noprint">
-        <a class="btn tiny" th:href="@{/reports(month=${previous})}">&larr; Earlier</a>
-        <strong th:text="${#temporals.format(month, 'MMMM yyyy')}">October 2026</strong> ·
-        <a class="btn tiny" th:href="@{/reports(month=${next})}">Later &rarr;</a>
-    </p>
+    <p class="sub">Monthly salary report and payments. Print this page, or download it as Excel, PDF or CSV.
+        A download is not a backup: use the Backup page to keep all your records safe.</p>
+    <div class="toolbar noprint">
+        <a class="btn" th:href="@{/reports(month=${previous})}" aria-label="Earlier month">&larr;</a>
+        <span class="date" th:text="${#temporals.format(month, 'MMMM yyyy')}">October 2026</span>
+        <a class="btn" th:href="@{/reports(month=${next})}" aria-label="Later month">&rarr;</a>
+    </div>
     <p class="noprint actions">
         <button class="btn" type="button" onclick="window.print()">Print</button>
+        <a class="btn primary" th:href="@{/reports/salary.xlsx(month=${month})}">Download Excel (salary, payments, advances)</a>
+        <a class="btn" th:href="@{/reports/salary.pdf(month=${month})}">Download salary (PDF)</a>
         <a class="btn" th:href="@{/reports/salary.csv(month=${month})}">Download salary (CSV)</a>
         <a class="btn" th:href="@{/reports/payments.csv(from=${month.atDay(1)}, to=${month.atEndOfMonth()})}">Download payments (CSV)</a>
         <a class="btn" th:href="@{/reports/advances.csv}">Download advances (CSV)</a>
@@ -22,10 +25,18 @@
 
     <section class="card" th:if="${!rows.isEmpty()}">
         <h2>Salary for <span th:text="${#temporals.format(month, 'MMMM yyyy')}">October 2026</span></h2>
+        <div class="actions noprint report-filter">
+            <input type="search" id="reportName" placeholder="Find a worker" aria-label="Find a worker by name" autocomplete="off">
+            <select id="reportJob" aria-label="Show one job only">
+                <option value="">All jobs</option>
+                <option th:each="j : ${jobs}" th:value="${#strings.toLowerCase(j)}" th:text="${j}">Maid</option>
+            </select>
+            <span class="meta" id="reportShown" role="status"></span>
+        </div>
         <div class="tablewrap stack">
         <table class="breakdown">
             <tr><th>Worker</th><th>Counted</th><th>Came</th><th>Leave</th><th>Holiday</th><th>Absent</th><th>Attendance</th><th>Litres</th><th>Earned</th><th>Paid</th><th>To pay</th></tr>
-            <tr th:each="r : ${rows}">
+            <tr th:each="r : ${rows}" class="salary-row" th:attr="data-name=${#strings.toLowerCase(r.worker().name)},data-job=${#strings.toLowerCase(r.worker().workerType.name)},data-earned=${r.earnedPaise()},data-paid=${r.paidPaise()}">
                 <td><a th:href="@{/staff/{id}/profile(id=${r.worker().id})}" th:text="${r.worker().name}">Name</a>
                     <span class="meta" th:text="${r.worker().workerType.name}">Maid</span>
                     <span class="badge done" th:if="${r.closed()}">Closed</span></td>
@@ -40,17 +51,18 @@
                 <td data-label="Paid" class="num" th:text="${T(com.homeexpense.money.Money).format(r.paidPaise())}">₹0.00</td>
                 <td data-label="To pay" class="num" th:text="${T(com.homeexpense.money.Money).format(r.stillToPayPaise())}">₹0.00</td>
             </tr>
-            <tr>
-                <td colspan="8"><strong>Total</strong></td>
-                <td class="num" th:text="${T(com.homeexpense.money.Money).format(totalEarned)}">₹0.00</td>
-                <td class="num" th:text="${T(com.homeexpense.money.Money).format(totalPaid)}">₹0.00</td>
-                <td class="num" th:text="${T(com.homeexpense.money.Money).format(totalEarned - totalPaid)}">₹0.00</td>
+            <tr class="total-row">
+                <td colspan="8"><strong id="totalLabel">Total</strong></td>
+                <td class="num" id="totalEarned" th:text="${T(com.homeexpense.money.Money).format(totalEarned)}">₹0.00</td>
+                <td class="num" id="totalPaid" th:text="${T(com.homeexpense.money.Money).format(totalPaid)}">₹0.00</td>
+                <td class="num" id="totalToPay" th:text="${T(com.homeexpense.money.Money).format(totalEarned - totalPaid)}">₹0.00</td>
             </tr>
         </table>
         </div>
         <p class="meta noprint">
             <span th:each="r : ${rows}"><a class="btn tiny" th:href="@{/reports/slip/{id}(id=${r.worker().id}, month=${month})}"
-               th:text="'Salary slip: ' + ${r.worker().name}">slip</a> </span>
+               th:text="'Salary slip: ' + ${r.worker().name}">slip</a> <a class="btn tiny" th:href="@{/reports/slip/{id}/pdf(id=${r.worker().id}, month=${month})}"
+               th:attr="aria-label='Salary slip PDF for ' + ${r.worker().name}">PDF</a> </span>
         </p>
     </section>
 
@@ -85,12 +97,13 @@
                 <td th:text="${#temporals.format(p.paidOn, 'd MMM')}">1 Oct</td>
                 <td th:text="${p.worker.name}">Name</td>
                 <td class="num" th:text="${T(com.homeexpense.money.Money).format(p.amountPaise)}">₹0.00</td>
-                <td th:text="${p.method}">CASH</td>
+                <td th:text="${p.method.label}">Cash</td>
                 <td th:text="${p.reference}">ref</td>
             </tr>
         </table>
         </div>
     </section>
 </main>
+<script th:src="@{/js/reports.js}" defer></script>
 </body>
 </html>

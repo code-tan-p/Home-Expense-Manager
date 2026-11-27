@@ -68,6 +68,20 @@
             <artifactId>sqlite-jdbc</artifactId>
         </dependency>
 
+        <!-- PDF reports (salary slip and monthly salary report). LGPL-2.1 / MPL-2.0. Built for Java 21.
+             Its font-shaping, signing and FOP extras are optional and not used. -->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>3.0.6</version>
+            <exclusions>
+                <!-- Brotli (WOFF2 fonts) is never used here, and its native part would tie the jar to one platform. -->
+                <exclusion>
+                    <groupId>com.aayushatharva.brotli4j</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

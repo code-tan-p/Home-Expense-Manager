@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{fragments :: header('forgot')}"></header>
 <main>
-    <section class="card" style="max-width:26rem;margin:2rem auto">
+    <section class="card auth-card">
         <h1>Forgot your password?</h1>
         <div th:replace="~{fragments :: messages}"></div>
         <div th:if="${mailEnabled}">

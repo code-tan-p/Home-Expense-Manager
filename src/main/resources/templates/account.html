@@ -9,6 +9,7 @@
 
     <div th:replace="~{fragments :: messages}"></div>
 
+    <div class="card-grid">
     <section class="card">
         <h2>Your data</h2>
         <p class="meta">Download a copy of all your records, or restore one, on the Backup page.</p>
@@ -24,7 +25,8 @@
         <h2>Delete my account</h2>
         <p class="meta">This removes your account and all your records for good, and it cannot be undone. Download a backup first if you may need them.
             To confirm, type the word <strong>DELETE</strong> and your password.</p>
-        <form th:action="@{/account/delete}" method="post">
+        <form th:action="@{/account/delete}" method="post"
+              data-confirm="Delete your account and all your records for good? This cannot be undone.">
             <div class="form-grid">
                 <div><label for="typed">Type DELETE</label>
                     <input id="typed" type="text" name="typed" autocomplete="off" required placeholder="DELETE"></div>
@@ -34,6 +36,7 @@
             <button class="btn caution" type="submit">Delete account for good</button>
         </form>
     </section>
+    </div>
 </main>
 <script th:src="@{/js/password.js}"></script>
 </body>

@@ -9,6 +9,7 @@
 
     <div th:replace="~{fragments :: messages}"></div>
 
+    <div class="card-grid">
     <section class="card">
         <h2>Download a backup</h2>
         <p>One file with every worker, attendance record and payment. Save it somewhere safe, such as a pen drive or your email.</p>
@@ -31,22 +32,26 @@
 
     <section class="card">
         <h2>Restore a backup</h2>
-        <p>Choose a backup file you downloaded from this page. It replaces everything after you close and
-            reopen the program. Your current records are kept as a safety copy.</p>
-        <form th:action="@{/backup/restore}" method="post" enctype="multipart/form-data">
+        <p>Choose a backup file you downloaded from this page. The file is checked first; if it is fine, it replaces all
+            your current records straight away. The records you have now are kept as a safety copy.</p>
+        <form th:action="@{/backup/restore}" method="post" enctype="multipart/form-data"
+              data-confirm="Replace all your current records with this backup? The records you have now are kept as a safety copy.">
             <input type="file" name="file" accept=".db" required aria-label="Backup file" style="margin-bottom:.75rem">
-            <label class="meta" style="margin-bottom:.75rem"><input type="checkbox" required style="width:auto">
-                Yes, replace all current records with this backup after the next start.</label>
+            <label class="meta" style="margin-bottom:.75rem"><input type="checkbox" required>
+                Yes, replace all current records with this backup.</label>
             <button class="btn caution" type="submit">Restore this backup</button>
         </form>
     </section>
 
     <section class="card">
         <h2>Restore by hand</h2>
-        <p class="meta">To restore, stop the app, replace <code>home-expense.db</code> in the folder
-            <code>.home-expense-manager</code> inside your user folder with your backup file, and start the app again. Also delete the old <code>home-expense.db-wal</code> and
-            <code>home-expense.db-shm</code> files if they are there. Ask a family member to help if unsure.</p>
+        <p class="meta">Only if the program cannot start: stop it, open the data folder (normally <code>.home-expense-manager</code>
+            inside your user folder), then the <code>households</code> folder. Each account has its own numbered file, for example
+            <code>1.db</code>. Replace your account's file with your backup file (renamed to the same name), delete the matching
+            <code>.db-wal</code> and <code>.db-shm</code> files if they are there, and start the program again.
+            Ask a family member to help if unsure.</p>
     </section>
+    </div>
 </main>
 </body>
 </html>

@@ -24,7 +24,7 @@
         </p>
         <form th:action="@{/pay/review/{id}/unrecorded(id=${worker.id})}" method="post" class="actions">
             <input type="hidden" name="month" th:value="${month}">
-            <label class="meta"><input type="checkbox" name="sure" value="yes" required style="width:auto"> Yes, these days were not worked</label>
+            <label class="meta"><input type="checkbox" name="sure" value="yes" required> Yes, these days were not worked</label>
             <button class="btn" type="submit">Confirm: not worked</button>
         </form>
     </section>
