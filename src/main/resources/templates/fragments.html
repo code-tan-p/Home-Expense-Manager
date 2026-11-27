@@ -3,31 +3,124 @@
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
     <title th:text="${title} + ' · Home Expense Manager'">Home Expense Manager</title>
+    <!-- Sets the saved theme and sidebar state before the page is drawn, so nothing flashes. -->
+    <script th:src="@{/js/theme-boot.js}"></script>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
 </head>
 <body>
-<header class="topbar" th:fragment="header(active)">
-    <div class="topbar-inner">
-        <div class="brand">Home Expense <span>Manager</span></div>
-        <div class="userbar" th:if="${signedInName != null}">
-            <a class="btn small-btn" th:href="@{/account}" th:classappend="${active == 'account'} ? 'active'"
-               th:text="${signedInName}">Name</a>
-            <form th:action="@{/logout}" method="post">
-                <button type="submit" class="btn small-btn">Sign out</button>
-            </form>
+<!--
+  The app frame: a sidebar on computers that becomes a slide-in menu on phones (one menu, so the two never differ),
+  with the account card, the theme choice and Sign out at its foot. Sign-in pages get only the brand bar.
+-->
+<header th:fragment="header(active)"
+        th:with="withNav=${signedInName != null or active == 'overview' or active == 'today' or active == 'calendar' or active == 'staff' or active == 'pay' or active == 'reports' or active == 'backup' or active == 'account'}"
+        class="appshell" th:classappend="${withNav} ? 'with-nav' : 'no-nav'">
+    <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false">
+        <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+        <symbol id="i-today" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="m8.5 15 2.5 2.5 4.5-5"/></symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7.5 13h.01M12 13h.01M16.5 13h.01M7.5 17h.01M12 17h.01"/></symbol>
+        <symbol id="i-staff" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></symbol>
+        <symbol id="i-pay" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v4"/><rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M16 13.75h2"/></symbol>
+        <symbol id="i-reports" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><rect x="7.5" y="11" width="3" height="6" rx=".8"/><rect x="12.5" y="7" width="3" height="10" rx=".8"/><rect x="17.5" y="13" width="3" height="4" rx=".8"/></symbol>
+        <symbol id="i-backup" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+        <symbol id="i-signout" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+        <symbol id="i-collapse" viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"/><path d="M19 5v14"/></symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></symbol>
+        <symbol id="i-system" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    </svg>
+
+    <th:block th:if="${withNav}">
+        <div class="mobilebar">
+            <button class="icon-btn" type="button" data-sidebar-open aria-controls="sidebar" aria-expanded="false">
+                <svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg><span class="sr-only">Open the menu</span>
+            </button>
+            <span class="brand">Home Expense <span>Manager</span></span>
         </div>
-        <nav aria-label="Main" th:if="${signedInName != null or active == 'overview' or active == 'today' or active == 'calendar' or active == 'staff' or active == 'pay' or active == 'reports' or active == 'backup' or active == 'account'}">
-            <a th:href="@{/overview}" th:classappend="${active == 'overview'} ? 'active'">Overview</a>
-            <a th:href="@{/}" th:classappend="${active == 'today'} ? 'active'">Today</a>
-            <a th:href="@{/calendar}" th:classappend="${active == 'calendar'} ? 'active'">Calendar</a>
-            <a th:href="@{/staff}" th:classappend="${active == 'staff'} ? 'active'">Staff</a>
-            <a th:href="@{/pay}" th:classappend="${active == 'pay'} ? 'active'">Pay</a>
-            <a th:href="@{/reports}" th:classappend="${active == 'reports'} ? 'active'">Reports</a>
-            <a th:href="@{/backup}" th:classappend="${active == 'backup'} ? 'active'">Backup</a>
-        </nav>
+
+        <aside class="sidebar" id="sidebar" aria-label="Menu">
+            <div class="sb-head">
+                <span class="brand-mark" aria-hidden="true">₹</span>
+                <span class="brand sb-label">Home Expense <span>Manager</span></span>
+                <button class="icon-btn sb-collapse" type="button" data-sidebar-collapse aria-pressed="false">
+                    <svg class="ico" aria-hidden="true"><use href="#i-collapse"/></svg><span class="sr-only">Make the menu narrow or wide</span>
+                </button>
+                <button class="icon-btn sb-close" type="button" data-sidebar-close>
+                    <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg><span class="sr-only">Close the menu</span>
+                </button>
+            </div>
+
+            <nav class="side-nav" aria-label="Main">
+                <a th:href="@{/overview}" class="nav-link" th:classappend="${active == 'overview'} ? 'active'"
+                   th:attr="aria-current=${active == 'overview'} ? 'page' : null" title="Overview">
+                    <svg class="ico" aria-hidden="true"><use href="#i-overview"/></svg><span class="sb-label">Overview</span></a>
+                <p class="nav-group sb-label">Every day</p>
+                <a th:href="@{/}" class="nav-link" th:classappend="${active == 'today'} ? 'active'"
+                   th:attr="aria-current=${active == 'today'} ? 'page' : null" title="Today">
+                    <svg class="ico" aria-hidden="true"><use href="#i-today"/></svg><span class="sb-label">Today</span></a>
+                <a th:href="@{/calendar}" class="nav-link" th:classappend="${active == 'calendar'} ? 'active'"
+                   th:attr="aria-current=${active == 'calendar'} ? 'page' : null" title="Calendar">
+                    <svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg><span class="sb-label">Calendar</span></a>
+                <p class="nav-group sb-label">People and money</p>
+                <a th:href="@{/staff}" class="nav-link" th:classappend="${active == 'staff'} ? 'active'"
+                   th:attr="aria-current=${active == 'staff'} ? 'page' : null" title="Staff">
+                    <svg class="ico" aria-hidden="true"><use href="#i-staff"/></svg><span class="sb-label">Staff</span></a>
+                <a th:href="@{/pay}" class="nav-link" th:classappend="${active == 'pay'} ? 'active'"
+                   th:attr="aria-current=${active == 'pay'} ? 'page' : null" title="Pay">
+                    <svg class="ico" aria-hidden="true"><use href="#i-pay"/></svg><span class="sb-label">Pay</span></a>
+                <p class="nav-group sb-label">Records</p>
+                <a th:href="@{/reports}" class="nav-link" th:classappend="${active == 'reports'} ? 'active'"
+                   th:attr="aria-current=${active == 'reports'} ? 'page' : null" title="Reports">
+                    <svg class="ico" aria-hidden="true"><use href="#i-reports"/></svg><span class="sb-label">Reports</span></a>
+                <a th:href="@{/backup}" class="nav-link" th:classappend="${active == 'backup'} ? 'active'"
+                   th:attr="aria-current=${active == 'backup'} ? 'page' : null" title="Backup">
+                    <svg class="ico" aria-hidden="true"><use href="#i-backup"/></svg><span class="sb-label">Backup</span></a>
+            </nav>
+
+            <div class="sb-foot">
+                <div th:replace="~{fragments :: themeSwitch}"></div>
+                <a th:if="${signedInName != null}" class="user-card" th:href="@{/account}"
+                   th:classappend="${active == 'account'} ? 'active'" th:attr="aria-current=${active == 'account'} ? 'page' : null">
+                    <span class="avatar" th:text="${#strings.isEmpty(#strings.trim(signedInName)) ? '?' : #strings.toUpperCase(#strings.substring(#strings.trim(signedInName), 0, 1))}">P</span>
+                    <span class="user-text sb-label">
+                        <strong th:text="${signedInName}">Name</strong>
+                        <span>Account and data</span>
+                    </span>
+                    <svg class="ico chevron sb-label" aria-hidden="true"><use href="#i-chevron"/></svg>
+                </a>
+                <form th:if="${signedInName != null}" th:action="@{/logout}" method="post" class="signout-form">
+                    <button type="submit" class="btn signout">
+                        <svg class="ico" aria-hidden="true"><use href="#i-signout"/></svg><span class="sb-label">Sign out</span>
+                    </button>
+                </form>
+            </div>
+        </aside>
+        <div class="scrim" data-sidebar-close></div>
+    </th:block>
+
+    <div class="authbar" th:unless="${withNav}">
+        <span class="brand"><span class="brand-mark" aria-hidden="true">₹</span> Home Expense <span>Manager</span></span>
+        <div th:replace="~{fragments :: themeSwitch}"></div>
     </div>
 </header>
+
+<!-- Light, dark, or follow the device. The choice is remembered on this computer. -->
+<div th:fragment="themeSwitch" class="theme-switch" role="radiogroup" aria-label="Colours">
+    <button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light">
+        <svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg><span class="ts-label">Light</span></button>
+    <button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark">
+        <svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg><span class="ts-label">Dark</span></button>
+    <button type="button" role="radio" aria-checked="true" data-theme-choice="system" title="Same as this device">
+        <svg class="ico" aria-hidden="true"><use href="#i-system"/></svg><span class="ts-label">System</span></button>
+</div>
+
 <div th:fragment="messages">
     <div class="flash ok" th:if="${ok}" th:text="${ok}" role="status"></div>
     <div class="flash error" th:if="${error}" th:text="${error}" role="alert"></div>

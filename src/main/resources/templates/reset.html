@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{fragments :: header('forgot')}"></header>
 <main>
-    <section class="card" style="max-width:26rem;margin:2rem auto">
+    <section class="card auth-card">
         <h1>Choose a new password</h1>
         <div th:replace="~{fragments :: messages}"></div>
         <div th:unless="${valid}">
@@ -13,7 +13,7 @@
         </div>
         <form th:if="${valid}" th:action="@{/reset}" method="post">
             <input type="hidden" name="token" th:value="${token}">
-            <div class="form-grid" style="grid-template-columns:1fr">
+            <div class="form-grid single">
                 <div><label for="password">New password</label>
                     <input id="password" type="password" name="password" autocomplete="new-password" required autofocus
                            data-new data-partner="confirm"></div>

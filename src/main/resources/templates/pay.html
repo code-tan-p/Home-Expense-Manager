@@ -17,10 +17,11 @@
 
     <div class="card empty" th:if="${rows.isEmpty()}">Nothing recorded for this month yet.</div>
 
+    <div class="card-grid wide" th:if="${!rows.isEmpty()}">
     <section class="card" th:each="r : ${rows}">
         <div class="row">
             <div class="person">
-                <div class="avatar" th:text="${#strings.substring(r.worker().name, 0, 1)}">A</div>
+                <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(r.worker().name, 0, 1))}">A</div>
                 <div>
                     <div class="name" th:text="${r.worker().name}">Anita Sharma</div>
                     <div class="meta" th:text="${r.worker().workerType.name}">Maid</div>
@@ -76,12 +77,21 @@
                 </table>
                 <p class="meta">Total <strong th:text="${T(com.homeexpense.money.Money).format(r.earnings().totalPaise())}">₹0.00</strong></p>
             </details>
-            <p class="meta" th:if="${r.earnings().finalized()}"><span class="badge done">Month closed</span></p>
+            <p class="meta" th:if="${r.earnings().finalized() and settledIds.contains(r.worker().id)}"><span class="badge done">Month closed</span></p>
+            <p class="meta" th:if="${r.earnings().finalized() and !settledIds.contains(r.worker().id)}">
+                <span class="badge wait">Days closed, one decision left</span>
+                <a class="btn tiny" th:href="@{/settlement/{id}(id=${r.worker().id}, month=${month})}">Finish on month-end</a></p>
             <form th:if="${ended and !r.earnings().finalized() and r.earnings().blockers().isEmpty()}"
-                  th:action="@{/pay/close}" method="post" class="actions">
+                  th:action="@{/pay/close}" method="post" class="actions"
+                  th:attr="data-confirm='Close ' + ${#temporals.format(month, 'MMMM yyyy')} + ' for ' + ${r.worker().name} + '? Their days for this month can no longer be changed unless you reopen it.'">
                 <input type="hidden" name="workerId" th:value="${r.worker().id}">
                 <input type="hidden" name="month" th:value="${month}">
-                <label class="meta"><input type="checkbox" required style="width:auto">
+                <label class="meta">Amount to pay:
+                    <select name="rounding" aria-label="Rounding of the amount to pay">
+                        <option th:each="o : ${roundings}" th:value="${o.name()}" th:text="${o.label}"
+                                th:selected="${o.name() == 'EXACT'}">Exact amount</option>
+                    </select></label>
+                <label class="meta"><input type="checkbox" required>
                     Yes, close it. Their days for this month can no longer be changed.</label>
                 <button class="btn" type="submit">Close this month</button>
             </form>
@@ -100,9 +110,9 @@
                 <input type="hidden" name="workerId" th:value="${r.worker().id}">
                 <input type="hidden" name="month" th:value="${month}">
                 <input class="small" type="text" name="amount" inputmode="decimal" placeholder="Amount paid (₹)" required aria-label="Amount paid">
-                <select name="method" aria-label="How was it paid" style="width:auto">
+                <select name="method" aria-label="How was it paid">
                     <option th:each="m : ${methods}" th:value="${m.name()}"
-                            th:text="${m.name() == 'UPI' ? 'UPI' : (m.name() == 'CASH' ? 'Cash' : (m.name() == 'OTHER' ? 'Other' : 'Bank transfer'))}">Cash</option>
+                            th:text="${m.label}">Cash</option>
                 </select>
                 <input class="small" type="text" name="reference" maxlength="60" placeholder="Reference" aria-label="Payment reference, optional">
                 <button class="btn primary" type="submit">Record payment</button>
@@ -120,15 +130,16 @@
                     <input type="hidden" name="workerId" th:value="${r.worker().id}">
                     <input type="hidden" name="month" th:value="${month}">
                     <input class="small" type="text" name="amount" inputmode="decimal" placeholder="Advance (₹)" required aria-label="Advance amount">
-                    <select name="method" aria-label="How was it paid" style="width:auto">
+                    <select name="method" aria-label="How was it paid">
                         <option th:each="m : ${methods}" th:value="${m.name()}"
-                                th:text="${m.name() == 'UPI' ? 'UPI' : (m.name() == 'CASH' ? 'Cash' : (m.name() == 'OTHER' ? 'Other' : 'Bank transfer'))}">Cash</option>
+                                th:text="${m.label}">Cash</option>
                     </select>
                     <button class="btn" type="submit">Give advance</button>
                 </form>
             </details>
         </div>
     </section>
+    </div>
 </main>
 </body>
 </html>

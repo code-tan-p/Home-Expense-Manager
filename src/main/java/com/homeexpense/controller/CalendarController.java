@@ -34,6 +34,7 @@ public class CalendarController {
         YearMonth shown = month == null ? YearMonth.from(today) : InputRules.requireMonth(month, today);
         List<Worker> workers = workerService.listAllWorkers();
         model.addAttribute("page", "calendar");
+        model.addAttribute("today", java.time.LocalDate.now(clock));
         model.addAttribute("workers", workers);
         model.addAttribute("month", shown);
         model.addAttribute("previous", shown.minusMonths(1));

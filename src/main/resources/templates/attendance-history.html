@@ -6,12 +6,12 @@
 <main>
     <h1>Records for <span th:text="${worker.name}">Name</span></h1>
     <p class="sub">Every record for the month, including corrected and undone ones. Nothing is ever erased.</p>
-    <p>
-        <a class="btn tiny" th:href="@{/attendance/{id}(id=${worker.id}, month=${previous})}">&larr; Earlier</a>
-        <strong th:text="${#temporals.format(month, 'MMMM yyyy')}">October 2026</strong> ·
-        <a class="btn tiny" th:href="@{/attendance/{id}(id=${worker.id}, month=${next})}">Later &rarr;</a>
+    <div class="toolbar">
+        <a class="btn" th:href="@{/attendance/{id}(id=${worker.id}, month=${previous})}" aria-label="Earlier month">&larr;</a>
+        <span class="date" th:text="${#temporals.format(month, 'MMMM yyyy')}">October 2026</span>
+        <a class="btn" th:href="@{/attendance/{id}(id=${worker.id}, month=${next})}" aria-label="Later month">&rarr;</a>
         <a class="btn tiny" th:href="@{/calendar(workerId=${worker.id}, month=${month})}">Calendar</a>
-    </p>
+    </div>
 
     <div th:replace="~{fragments :: messages}"></div>
 
@@ -33,13 +33,13 @@
             <summary>Add extra or missed work</summary>
             <form class="actions" th:action="@{/attendance/{id}/extra(id=${worker.id})}" method="post" style="margin-top:.75rem">
                 <input class="small" type="date" name="date" required aria-label="Date" th:value="${today}" th:max="${today}">
-                <select name="taskId" aria-label="What work" style="width:auto">
+                <select name="taskId" aria-label="What work">
                     <option th:each="t : ${tasks}" th:value="${t.id}" th:text="${t.name}">Daily work</option>
                 </select>
                 <input class="small" type="text" name="hours" inputmode="decimal" placeholder="Hours" aria-label="Hours">
                 <input class="small" type="text" name="litres" inputmode="decimal" placeholder="Litres" aria-label="Litres">
                 <input class="small" type="text" name="note" maxlength="200" placeholder="Note" aria-label="Note">
-                <label class="meta"><input type="checkbox" name="confirm" value="yes" style="width:auto"> save even if it looks like a repeat</label>
+                <label class="meta"><input type="checkbox" name="confirm" value="yes"> save even if it looks like a repeat</label>
                 <button class="btn" type="submit">Add</button>
             </form>
         </details>
@@ -47,6 +47,7 @@
 
     <section class="card empty" th:if="${records.isEmpty()}"><p>No records this month.</p></section>
 
+    <div class="card-grid" th:if="${!records.isEmpty()}">
     <section class="card" th:each="r : ${records}">
         <div class="row">
             <div>
@@ -67,17 +68,29 @@
                 <div class="meta" th:if="${!r.current and r.voidReason != null}">Why: <span th:text="${r.voidReason}">reason</span></div>
             </div>
         </div>
+        <details class="activity" th:if="${chains.containsKey(r.id) and !chains.get(r.id).isEmpty()}">
+            <summary th:text="${chains.get(r.id).size() == 1 ? 'See the 1 earlier version' : 'See the ' + chains.get(r.id).size() + ' earlier versions'}">Earlier versions</summary>
+            <ol class="plain">
+                <li th:each="old : ${chains.get(r.id)}">
+                    <span th:text="${old.outcome.name() == 'COMPLETED' ? 'Came' : (old.outcome.name() == 'PARTIAL' ? 'Part day' : 'Not worked')}">Came</span>
+                    <span th:if="${old.absenceReason != null}" th:text="'(' + ${old.absenceReason.name() == 'APPROVED_LEAVE' ? 'leave' : (old.absenceReason.name() == 'HOUSEHOLD_HOLIDAY' ? 'holiday' : 'did not come')} + ')'"></span>
+                    <span th:if="${old.actualQuantityMilli != null}" th:text="' · ' + ${T(java.math.BigDecimal).valueOf(old.actualQuantityMilli, 3).stripTrailingZeros().toPlainString()} + ' L'"></span>
+                    <span th:if="${old.actualMinutes != null}" th:text="' · ' + ${T(java.math.BigDecimal).valueOf(old.actualMinutes).divide(T(java.math.BigDecimal).valueOf(60), 2, T(java.math.RoundingMode).HALF_UP).stripTrailingZeros().toPlainString()} + ' h'"></span>
+                    <span th:if="${old.voidReason != null}" th:text="' · ' + ${old.voidReason}"></span>
+                </li>
+            </ol>
+        </details>
         <details class="activity" th:if="${r.current}">
             <summary>Correct this record</summary>
             <form class="actions" th:action="@{/attendance/{id}/correct(id=${worker.id})}" method="post" style="margin-top:.75rem">
                 <input type="hidden" name="recordId" th:value="${r.id}">
                 <input type="hidden" name="month" th:value="${month}">
-                <select name="outcome" aria-label="What happened" style="width:auto">
+                <select name="outcome" aria-label="What happened">
                     <option value="COMPLETED" th:selected="${r.outcome.name() == 'COMPLETED'}">Came</option>
                     <option value="PARTIAL" th:selected="${r.outcome.name() == 'PARTIAL'}">Part day</option>
                     <option value="NOT_DONE" th:selected="${r.outcome.name() == 'NOT_DONE'}">Did not work</option>
                 </select>
-                <select name="absence" aria-label="If not worked, why" style="width:auto">
+                <select name="absence" aria-label="If not worked, why">
                     <option value="UNAUTHORIZED_ABSENCE">Did not come</option>
                     <option value="APPROVED_LEAVE" th:selected="${r.absenceReason != null and r.absenceReason.name() == 'APPROVED_LEAVE'}">Leave</option>
                     <option value="HOUSEHOLD_HOLIDAY" th:selected="${r.absenceReason != null and r.absenceReason.name() == 'HOUSEHOLD_HOLIDAY'}">Holiday</option>
@@ -91,6 +104,7 @@
             </form>
         </details>
     </section>
+    </div>
 </main>
 </body>
 </html>

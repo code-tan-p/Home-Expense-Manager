@@ -13,6 +13,7 @@ import com.homeexpense.model.Worker;
 import com.homeexpense.model.finance.AllocationMode;
 import com.homeexpense.model.finance.Payment;
 import com.homeexpense.model.finance.PaymentMethod;
+import com.homeexpense.model.finance.SettlementRounding;
 import com.homeexpense.money.Money;
 import com.homeexpense.repository.PaymentRepository;
 import com.homeexpense.repository.PaymentVoidRepository;
@@ -53,13 +54,16 @@ public class PayController {
     private final com.homeexpense.service.SettlementService settlementService;
     private final PaymentRepository paymentRepository;
     private final PaymentVoidRepository paymentVoidRepository;
+    private final com.homeexpense.service.FinanceLedger ledger;
     private final Clock clock;
 
     public PayController(WorkerService workerService, EarningsService earningsService, PaymentService paymentService,
                          com.homeexpense.service.SettlementService settlementService,
                          com.homeexpense.service.CalendarService calendarService,
                          com.homeexpense.service.PayService payService,
-                         PaymentRepository paymentRepository, PaymentVoidRepository paymentVoidRepository, Clock clock) {
+                         PaymentRepository paymentRepository, PaymentVoidRepository paymentVoidRepository,
+                         com.homeexpense.service.FinanceLedger ledger, Clock clock) {
+        this.ledger = ledger;
         this.calendarService = calendarService;
         this.payService = payService;
         this.workerService = workerService;
@@ -75,7 +79,11 @@ public class PayController {
     public String pay(@RequestParam(required = false) YearMonth month, Model model) {
         YearMonth shown = month == null ? YearMonth.now(clock) : InputRules.requireMonth(month, LocalDate.now(clock));
         List<PayRow> rows = new ArrayList<>();
+        java.util.Set<Long> settled = new java.util.HashSet<>();
         for (Worker worker : workerService.listAllWorkers()) {
+            if (ledger.isMonthSettled(worker.getId(), shown.atDay(1))) {
+                settled.add(worker.getId());
+            }
             var summary = calendarService.summary(worker, shown);
             if (summary.from() == null && !workerService.isEmployedOn(worker.getId(), shown.atEndOfMonth())
                     && !workerService.isEmployedOn(worker.getId(), shown.atDay(1))) {
@@ -102,6 +110,8 @@ public class PayController {
         model.addAttribute("rows", rows);
         model.addAttribute("ended", shown.isBefore(YearMonth.now(clock)));
         model.addAttribute("methods", PaymentMethod.values());
+        model.addAttribute("roundings", SettlementRounding.values());
+        model.addAttribute("settledIds", settled);
         return "pay";
     }
 
@@ -137,10 +147,15 @@ public class PayController {
      * Closes a finished month for one worker: locks the earnings, puts the payments already made
      * against the month, takes back any advance and records what is still owed. After that, a new
      * payment is matched to the month automatically.
+     *
+     * <p>Rounding is applied only when the user picks it (exact by default). If the month needs a
+     * decision that only the user can make (a shortfall, or more paid than the month's amount), the
+     * month is left open on the month-end screen with the choices; nothing is decided for them.
      */
     @PostMapping("/pay/close")
     @org.springframework.transaction.annotation.Transactional
-    public String close(@RequestParam Long workerId, @RequestParam YearMonth month, RedirectAttributes flash) {
+    public String close(@RequestParam Long workerId, @RequestParam YearMonth month,
+                        @RequestParam(defaultValue = "EXACT") SettlementRounding rounding, RedirectAttributes flash) {
         InputRules.requireMonth(month, LocalDate.now(clock));
         if (earningsService.preview(workerId, month).finalized()) {
             throw new BusinessRuleException(workerService.getWorker(workerId).getName() + "'s " + month + " is already closed.");
@@ -151,6 +166,9 @@ public class PayController {
         }
         earningsService.finalizeMonth(workerId, month, draft.totalPaise());
         settlementService.prepare(workerId, month);
+        if (rounding != SettlementRounding.EXACT) {
+            settlementService.setRounding(workerId, month, rounding);
+        }
         long net = settlementService.view(workerId, month).version().getNetPayablePaise();
         long toPlace = net;
         for (Payment payment : paymentRepository.findByWorkerIdOrderByPaidOnAscIdAsc(workerId)) {
@@ -167,9 +185,14 @@ public class PayController {
                 toPlace -= use;
             }
         }
+        var prepared = settlementService.view(workerId, month);
+        if (!prepared.blockers().isEmpty() || prepared.outstandingPaise() < 0) {
+            flash.addFlashAttribute("ok", workerService.getWorker(workerId).getName() + "'s days for " + month
+                    + " are closed. One decision is still needed before the month is settled: see below.");
+            return "redirect:/settlement/" + workerId + "?month=" + month;
+        }
         var settled = settlementService.settle(workerId, month, new FinanceDtos.SettleRequest(net,
-                FinanceDtos.OutstandingChoice.LEAVE_OUTSTANDING, FinanceDtos.OverpaymentChoice.TO_ADVANCE, null,
-                "Closed from Monthly Pay"));
+                FinanceDtos.OutstandingChoice.LEAVE_OUTSTANDING, null, null, "Closed from Monthly Pay"));
         long owed = settled.outstandingPaise();
         flash.addFlashAttribute("ok", workerService.getWorker(workerId).getName() + "'s " + month + " is closed. "
                 + (owed > 0 ? "Still to pay: " + Money.format(owed) + "." : "Fully paid."));
