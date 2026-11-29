@@ -1,0 +1,25 @@
+# Render Blueprint: deploys the Dockerfile as a web service with a persistent disk for the SQLite records.
+# A persistent disk needs a paid instance type (starter or higher); free instances lose data on restart.
+services:
+  - type: web
+    name: home-expense-manager
+    runtime: docker
+    plan: starter
+    region: singapore
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      - key: HOME_EXPENSE_DATA_DIR
+        value: /data
+      - key: HOME_EXPENSE_TIMEZONE
+        value: Asia/Kolkata
+      # Render serves HTTPS, so the sign-in cookie can be marked secure.
+      - key: HOME_EXPENSE_SECURE_COOKIE
+        value: "true"
+      # Set this in the Render dashboard to the public address, e.g. https://home-expense-manager.onrender.com
+      - key: HOME_EXPENSE_BASE_URL
+        sync: false
+    disk:
+      name: home-expense-data
+      mountPath: /data
+      sizeGB: 1
