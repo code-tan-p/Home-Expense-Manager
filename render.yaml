@@ -19,3 +19,8 @@ services:
       # Set this in the Render dashboard to the public address, e.g. https://home-expense-manager.onrender.com
       - key: HOME_EXPENSE_BASE_URL
         sync: false
+      # Neon connection string: the database files are copied there, so records survive restarts on the free plan.
+      - key: DATABASE_URL
+        sync: false
+      - key: HOME_EXPENSE_FORWARD_HEADERS
+        value: framework
