@@ -68,6 +68,13 @@
             <artifactId>sqlite-jdbc</artifactId>
         </dependency>
 
+        <!-- Neon (Postgres) keeps a copy of the database files, so records survive restarts on hosts with no disk. -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- PDF reports (salary slip and monthly salary report). LGPL-2.1 / MPL-2.0. Built for Java 21.
              Its font-shaping, signing and FOP extras are optional and not used. -->
         <dependency>
