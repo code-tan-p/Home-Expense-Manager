@@ -33,5 +33,11 @@ jobs:
             echo "RENDER_DEPLOY_HOOK is not set, so nothing was deployed."
             exit 1
           fi
-          curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK&ref=${GITHUB_SHA}" > /dev/null
+          # Remove any stray line break or space that came in with the secret.
+          HOOK="$(printf '%s' "$RENDER_DEPLOY_HOOK" | tr -d '[:space:]')"
+          case "$HOOK" in
+            *\?*) URL="${HOOK}&ref=${GITHUB_SHA}" ;;
+            *)     URL="${HOOK}?ref=${GITHUB_SHA}" ;;
+          esac
+          curl --fail --silent --show-error -X POST "$URL" > /dev/null
           echo "Deploy requested for ${GITHUB_SHA}"
