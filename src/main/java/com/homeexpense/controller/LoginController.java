@@ -94,13 +94,19 @@ public class LoginController {
         }
         recovery.record(address);
         recovery.record(who);
-        accounts.sendResetLink(email, baseUrl.isEmpty() ? requestBase(request) : baseUrl, mail);
+        // The link is built only from the configured address, never from the Host header the visitor sent.
+        accounts.sendResetLink(email, baseUrl, mail);
         flash.addFlashAttribute("ok", "If that email has an account, we have sent a link to choose a new password. It works for 30 minutes.");
         return "redirect:/forgot";
     }
 
     @GetMapping("/reset")
-    public String resetForm(@RequestParam(defaultValue = "") String token, Model model) {
+    public String resetForm(@RequestParam(defaultValue = "") String token, Model model, HttpServletResponse response) {
+        // The token is in the address, so keep this page out of caches and never send its address to another site.
+        // Not "no-referrer": with that policy browsers send "Origin: null" on this page's own form post, and the
+        // same-origin check refuses it, so choosing the new password would fail with a 403.
+        response.setHeader("Cache-Control", "no-store");
+        response.setHeader("Referrer-Policy", "same-origin");
         model.addAttribute("page", "");
         model.addAttribute("token", token);
         model.addAttribute("valid", accounts.linkIsValid(token));
@@ -126,11 +132,4 @@ public class LoginController {
         return "redirect:/";
     }
 
-    /** The address people used to reach the site, for the link in the email, when no fixed address is configured. */
-    private static String requestBase(HttpServletRequest request) {
-        String scheme = request.getScheme();
-        int port = request.getServerPort();
-        boolean standard = ("http".equals(scheme) && port == 80) || ("https".equals(scheme) && port == 443);
-        return scheme + "://" + request.getServerName() + (standard ? "" : ":" + port);
-    }
 }

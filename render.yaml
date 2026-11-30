@@ -1,0 +1,32 @@
+# Render Blueprint: deploys the Dockerfile as a web service (free plan).
+# The free plan has no persistent disk: /data is wiped on every restart and the service sleeps after 15 min idle.
+# DATABASE_URL (Neon) is what keeps the records: the app copies its database files there and restores them on start.
+services:
+  - type: web
+    name: home-expense-manager
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      - key: HOME_EXPENSE_DATA_DIR
+        value: /data
+      - key: HOME_EXPENSE_TIMEZONE
+        value: Asia/Kolkata
+      # Render serves HTTPS, so the sign-in cookie can be marked secure.
+      - key: HOME_EXPENSE_SECURE_COOKIE
+        value: "true"
+      # Set this in the Render dashboard to the public address, e.g. https://home-expense-manager.onrender.com
+      - key: HOME_EXPENSE_BASE_URL
+        sync: false
+      # Tells every page to warn when no Neon database is connected (this plan has no permanent disk).
+      - key: HOME_EXPENSE_HOSTED
+        value: "true"
+      # Neon connection string: the database files are copied there, so records survive restarts on the free plan.
+      - key: DATABASE_URL
+        sync: false
+      # Tomcat reads the visitor's real address from X-Forwarded-For, but only from Render's private-range proxy.
+      # Without this every visitor looks like the proxy, and a few wrong passwords lock everyone out.
+      - key: HOME_EXPENSE_FORWARD_HEADERS
+        value: native

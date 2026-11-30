@@ -94,12 +94,12 @@ class BreakItTest extends SqliteIntegrationTest {
         for (String date : new String[]{"9999-12-31", "+999999999-12-31", "1900-01-01", "0000-01-01", "2026-02-30", "abc"}) {
             mockMvc.perform(get("/").param("date", date))
                     .andExpect(status().isBadRequest())
-                    .andExpect(content().string(containsString("Something did not work")));
+                    .andExpect(content().string(containsString("That could not be done")));
         }
         for (String month : new String[]{"9999-12", "+999999999-12", "1900-01", "2026-13", "abc"}) {
             mockMvc.perform(get("/pay").param("month", month))
                     .andExpect(status().isBadRequest())
-                    .andExpect(content().string(containsString("Something did not work")));
+                    .andExpect(content().string(containsString("That could not be done")));
         }
         mockMvc.perform(get("/").param("date", "2024-02-29")).andExpect(status().isOk());
         mockMvc.perform(get("/").param("date", "2000-01-01")).andExpect(status().isOk());

@@ -51,6 +51,7 @@ class SignUpTest {
     static void properties(DynamicPropertyRegistry registry) {
         registry.add("home-expense.data-dir", DATA_DIR::toString);
         registry.add("home-expense.fixed-household", () -> "");
+        registry.add("home-expense.base-url", () -> "https://pay.example.com");
     }
 
     private static Path tempDir() {
@@ -67,6 +68,8 @@ class SignUpTest {
     private HouseholdDatabases databases;
     @MockitoBean
     private MailService mail;
+    @Autowired
+    private com.homeexpense.service.AccountService accountService;
 
     /** A person who is signed in, with the recovery code they were shown. */
     private record Person(String email, String password, MockHttpSession session) {
@@ -321,6 +324,68 @@ class SignUpTest {
         String t2 = token(mockMvc.perform(get("/login").session(again)).andReturn());
         mockMvc.perform(post("/login").session(again).with(from("10.5.0.6")).param("username", ida.email()).param("password", "Fresh-Pass-77!").param("_csrf", t2))
                 .andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    void resetLinkUsesTheConfiguredAddressEvenWhenTheHostHeaderIsForged() throws Exception {
+        org.mockito.Mockito.when(mail.enabled()).thenReturn(true);
+        Person ida = signUp("Forge");
+        MockHttpSession s = new MockHttpSession();
+        String t = token(mockMvc.perform(get("/forgot").session(s)).andReturn());
+        mockMvc.perform(post("/forgot").session(s).with(from("10.6.0.1")).param("_csrf", t).param("email", ida.email())
+                .header("Host", "evil.example").header("X-Forwarded-Host", "evil.example")).andReturn();
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        org.mockito.Mockito.verify(mail).send(org.mockito.ArgumentMatchers.eq(ida.email()), org.mockito.ArgumentMatchers.anyString(), text.capture());
+        assertThat(text.getValue()).contains("https://pay.example.com/reset?token=").doesNotContain("evil.example");
+    }
+
+    @Test
+    void anOpenSessionEndsWhenThePasswordIsResetElsewhere() throws Exception {
+        org.mockito.Mockito.when(mail.enabled()).thenReturn(true);
+        Person ida = signUp("Stale");
+        mockMvc.perform(get("/").session(ida.session())).andExpect(status().isOk());
+
+        MockHttpSession other = new MockHttpSession();
+        String t = token(mockMvc.perform(get("/forgot").session(other)).andReturn());
+        mockMvc.perform(post("/forgot").session(other).with(from("10.7.0.1")).param("_csrf", t).param("email", ida.email()));
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        org.mockito.Mockito.verify(mail).send(org.mockito.ArgumentMatchers.eq(ida.email()), org.mockito.ArgumentMatchers.anyString(), text.capture());
+        Matcher m = Pattern.compile("/reset\\?token=([A-Za-z0-9_-]+)").matcher(text.getValue());
+        assertThat(m.find()).isTrue();
+        mockMvc.perform(post("/reset").session(other).with(from("10.7.0.2")).param("_csrf", t).param("token", m.group(1))
+                .param("password", "Another-Pass-9!").param("confirm", "Another-Pass-9!")).andExpect(status().is3xxRedirection());
+
+        // the session opened before the change is signed out, with a clear message on the sign-in page
+        mockMvc.perform(get("/").session(ida.session())).andExpect(redirectedUrl("/login?changed"));
+        mockMvc.perform(get("/login").param("changed", "")).andExpect(content().string(containsString("password was changed")));
+        // the session that made the change stays signed in
+        mockMvc.perform(get("/").session((MockHttpSession) mockMvc.perform(get("/").session(other)).andReturn().getRequest().getSession(false)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void withNoConfiguredAddressNothingIsEmailedAndTheLinkGoesToTheLog() throws Exception {
+        org.mockito.Mockito.when(mail.enabled()).thenReturn(true);
+        Person ida = signUp("NoBase");
+        org.mockito.Mockito.clearInvocations(mail);
+        accountService.sendResetLink(ida.email(), "", mail);
+        org.mockito.Mockito.verify(mail, org.mockito.Mockito.never()).send(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    void everyPageCarriesAReferrerPolicyAndAReportOnlyContentSecurityPolicy() throws Exception {
+        var headers = org.springframework.test.web.servlet.result.MockMvcResultMatchers.header();
+        mockMvc.perform(get("/login")).andExpect(headers.string("Referrer-Policy", "same-origin"))
+                .andExpect(headers.string("Content-Security-Policy-Report-Only", containsString("default-src 'self'")))
+                .andExpect(headers.doesNotExist("Content-Security-Policy"));
+    }
+
+    @Test
+    void theResetPageIsNeverCachedAndNeverLeaksItsAddress() throws Exception {
+        mockMvc.perform(get("/reset").param("token", "anything"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control", containsString("no-store")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Referrer-Policy", "same-origin"));
     }
 
     @Test

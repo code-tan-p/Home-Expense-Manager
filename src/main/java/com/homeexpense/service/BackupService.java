@@ -12,6 +12,7 @@ import java.sql.Statement;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -106,6 +107,7 @@ public class BackupService {
                     throw new BusinessRuleException(notABackup);
                 }
             }
+            rejectUnknownTriggersAndViews(s);
             try (ResultSet r = s.executeQuery("SELECT MAX(CAST(version AS INTEGER)) FROM flyway_schema_history WHERE success = 1")) {
                 int installed = r.next() ? r.getInt(1) : 0;
                 if (installed < 1) {
@@ -118,6 +120,61 @@ public class BackupService {
             }
         } catch (SQLException e) {
             throw new BusinessRuleException(notABackup);
+        }
+    }
+
+    /**
+     * A backup is a whole database, and its triggers and views run inside this program. Only the ones this program's own
+     * migrations create are accepted, so an edited file cannot bring its own. Older backups hold fewer of them, never others.
+     */
+    private static void rejectUnknownTriggersAndViews(Statement s) throws SQLException {
+        Set<String> known = knownTriggersAndViews();
+        try (ResultSet r = s.executeQuery("SELECT name FROM sqlite_master WHERE type IN ('trigger', 'view')")) {
+            while (r.next()) {
+                if (!known.contains(r.getString(1))) {
+                    throw new BusinessRuleException("That backup contains parts this program did not create, so it was not used. "
+                            + "Your records were not changed.");
+                }
+            }
+        }
+    }
+
+    private static volatile Set<String> knownObjects;
+
+    /** The trigger and view names of a database built by this program's migrations (built once, in a scratch file). */
+    static Set<String> knownTriggersAndViews() {
+        Set<String> known = knownObjects;
+        if (known == null) {
+            synchronized (BackupService.class) {
+                if (knownObjects == null) {
+                    knownObjects = buildKnownObjects();
+                }
+                known = knownObjects;
+            }
+        }
+        return known;
+    }
+
+    private static Set<String> buildKnownObjects() {
+        try {
+            Path scratch = Files.createTempFile("known-schema", ".db");
+            try {
+                org.sqlite.SQLiteDataSource source = new org.sqlite.SQLiteDataSource();
+                source.setUrl("jdbc:sqlite:" + scratch.toAbsolutePath());
+                org.flywaydb.core.Flyway.configure().dataSource(source).locations("classpath:db/migration").load().migrate();
+                Set<String> names = new java.util.HashSet<>();
+                try (Connection c = source.getConnection(); Statement st = c.createStatement();
+                     ResultSet r = st.executeQuery("SELECT name FROM sqlite_master WHERE type IN ('trigger', 'view')")) {
+                    while (r.next()) {
+                        names.add(r.getString(1));
+                    }
+                }
+                return Set.copyOf(names);
+            } finally {
+                Files.deleteIfExists(scratch);
+            }
+        } catch (IOException | SQLException e) {
+            throw new IllegalStateException("Could not check a backup against this program's database layout.", e);
         }
     }
 

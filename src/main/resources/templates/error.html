@@ -6,13 +6,18 @@
 <main>
     <section class="card empty">
         <h1 th:switch="${status}">
+            <span th:case="400">That could not be done</span>
+            <span th:case="403">That was not allowed</span>
             <span th:case="404">We could not find that page</span>
             <span th:case="405">That link cannot be opened directly</span>
+            <span th:case="413">That file is too big</span>
+            <span th:case="429">Too many tries</span>
+            <span th:case="503">Saving did not work just now</span>
             <span th:case="*">Something did not work</span>
         </h1>
         <p th:if="${message != null and message != ''}" th:text="${message}">Please check what you typed.</p>
         <p th:if="${message == null or message == ''}"
-           th:text="${status == 404 ? 'The address may be wrong, or it may have moved.' : (status == 405 ? 'Use the buttons inside the program instead.' : 'Please go back and try again. Your records are safe.')}">
+           th:text="${status == 400 ? 'Check what you typed and try again. Nothing was changed.' : (status == 403 ? 'Go back and try again. If it keeps happening, sign out and sign in again.' : (status == 404 ? 'The address may be wrong, or it may have moved.' : (status == 405 ? 'Use the buttons inside the program instead.' : (status == 413 ? 'Download a fresh backup from the Backup page and use that file.' : (status == 429 ? 'Wait a few minutes, then try again.' : 'Please go back and try again. Your records are safe.')))))}">
             Please go back and try again.
         </p>
         <p><a class="btn primary" th:href="@{/}">Go to Today</a></p>
