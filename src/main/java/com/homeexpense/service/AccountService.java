@@ -28,6 +28,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class AccountService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AccountService.class);
+
     static final int MIN_LENGTH = 9;
     static final int MAX_BYTES = 72;
     static final Duration LINK_LIFETIME = Duration.ofMinutes(30);
@@ -82,9 +84,6 @@ public class AccountService {
      * answer whether or not the email has an account, so nobody can find out who is registered.
      */
     public void sendResetLink(String email, String baseUrl, MailService mail) {
-        if (!mail.enabled()) {
-            return;
-        }
         UserRecord user = store.findByEmail(cleanEmail(email)).orElse(null);
         if (user == null) {
             return;
@@ -93,6 +92,13 @@ public class AccountService {
         random.nextBytes(raw);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
         store.saveResetCode(user.id(), hash(token), Instant.now().plus(LINK_LIFETIME));
+        if (!mail.enabled() || baseUrl == null || baseUrl.isBlank()) {
+            // No mail server, or no configured site address to put in a link: nothing is emailed. The person who runs
+            // the server can read the link here (Render: Logs tab) and pass it on. It still works once, for 30 minutes.
+            log.warn("Password reset asked for {}. Email is not available, so open <site address>/reset?token={} "
+                    + "within 30 minutes. Set HOME_EXPENSE_BASE_URL and the mail settings to send it by email.", user.email(), token);
+            return;
+        }
         mail.send(user.email(), "Reset your Home Expense Manager password",
                 "Hello " + user.name() + ",\n\nTo choose a new password, open this link within 30 minutes:\n\n"
                         + baseUrl + "/reset?token=" + token + "\n\n"

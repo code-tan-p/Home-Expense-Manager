@@ -23,5 +23,7 @@ services:
       # Neon connection string: the database files are copied there, so records survive restarts on the free plan.
       - key: DATABASE_URL
         sync: false
+      # Tomcat reads the visitor's real address from X-Forwarded-For, but only from Render's private-range proxy.
+      # Without this every visitor looks like the proxy, and a few wrong passwords lock everyone out.
       - key: HOME_EXPENSE_FORWARD_HEADERS
-        value: framework
+        value: native
