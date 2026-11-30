@@ -20,6 +20,9 @@ services:
       # Set this in the Render dashboard to the public address, e.g. https://home-expense-manager.onrender.com
       - key: HOME_EXPENSE_BASE_URL
         sync: false
+      # Tells every page to warn when no Neon database is connected (this plan has no permanent disk).
+      - key: HOME_EXPENSE_HOSTED
+        value: "true"
       # Neon connection string: the database files are copied there, so records survive restarts on the free plan.
       - key: DATABASE_URL
         sync: false

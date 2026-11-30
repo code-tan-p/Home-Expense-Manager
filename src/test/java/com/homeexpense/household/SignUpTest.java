@@ -374,6 +374,14 @@ class SignUpTest {
     }
 
     @Test
+    void everyPageCarriesAReferrerPolicyAndAReportOnlyContentSecurityPolicy() throws Exception {
+        var headers = org.springframework.test.web.servlet.result.MockMvcResultMatchers.header();
+        mockMvc.perform(get("/login")).andExpect(headers.string("Referrer-Policy", "same-origin"))
+                .andExpect(headers.string("Content-Security-Policy-Report-Only", containsString("default-src 'self'")))
+                .andExpect(headers.doesNotExist("Content-Security-Policy"));
+    }
+
+    @Test
     void theResetPageIsNeverCachedAndNeverLeaksItsAddress() throws Exception {
         mockMvc.perform(get("/reset").param("token", "anything"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control", containsString("no-store")))

@@ -56,6 +56,13 @@ public class SecurityConfig {
                                 new AuthorizationDecision(households.isFixed() || signedIn(authentication.get()))))
                 // The automated tests run with one fixed household and no sign-in, so they post without a token.
                 .csrf(c -> c.ignoringRequestMatchers(request -> households.isFixed()))
+                // Referer goes only to this same site. The CSP only reports for now: the templates still have inline
+                // scripts and styles, so enforcing it would break pages. Violations show in the browser console.
+                .headers(h -> h
+                        .referrerPolicy(r -> r.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN))
+                        .contentSecurityPolicy(c -> c.policyDirectives("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                + "img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+                                .reportOnly()))
                 .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/", true).failureHandler(failed).permitAll())
                 .logout(l -> l.logoutSuccessUrl("/login?bye").permitAll())
                 .addFilterBefore(new ThrottleFilter(limiter), UsernamePasswordAuthenticationFilter.class)
