@@ -122,6 +122,11 @@
 </div>
 
 <div th:fragment="messages">
+    <div class="flash error" th:if="${recordsAtRisk}" role="alert">
+        Your records are not being saved outside this server. If the server restarts, they are lost.
+        <span th:if="${signedInName != null}">Download a backup from the <a th:href="@{/backup}">Backup page</a> often, or ask the person who runs this server to connect a database.</span>
+        <span th:if="${signedInName == null}">Ask the person who runs this server to connect a database before you add real records.</span>
+    </div>
     <div class="flash ok" th:if="${ok}" th:text="${ok}" role="status"></div>
     <div class="flash error" th:if="${error}" th:text="${error}" role="alert"></div>
 </div>

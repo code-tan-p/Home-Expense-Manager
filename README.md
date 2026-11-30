@@ -189,6 +189,21 @@ The compose file publishes the port to this computer only. To open it to your ho
 line to `"8080:8080"`, and put HTTPS in front (for example a reverse proxy), because a password typed over
 plain HTTP can be read on the network.
 
+## Run on Render (free plan)
+
+The repository has a `render.yaml`. In Render, choose New, then Blueprint, and pick this repository and branch.
+
+- **No permanent disk.** The free plan wipes the data folder on every restart and deploy. Connect a Neon (Postgres) database
+  and the program copies its database files there every 15 seconds and restores them when it starts. Set `DATABASE_URL`
+  to Neon's connection string (a Render secret). Set `HOME_EXPENSE_HOSTED=true` so every page warns when no database is connected.
+- **It sleeps.** After about 15 minutes without a visit the free service stops. The next visit takes 1 to 2 minutes to wake it.
+  Nothing is lost.
+- **Up to 15 seconds of changes can be lost** if Render stops the program without warning.
+- **One copy only.** Do not run more than one instance. Each one would save over the other.
+- **Settings to set:** `HOME_EXPENSE_BASE_URL` (the public address), `HOME_EXPENSE_SECURE_COOKIE=true` and
+  `HOME_EXPENSE_FORWARD_HEADERS=native` (so sign-in limits count each visitor, not Render's proxy). `render.yaml` sets the last two.
+- **Uploads** for restoring a backup are limited to 50 MB. Change it with `HOME_EXPENSE_MAX_UPLOAD`.
+
 ## Accounts: many people, each with a private household
 
 Anyone can **sign up** with a name, email and password. Each person gets a household of their own, with its own
@@ -214,6 +229,10 @@ Set these as environment variables on the server (never in the code):
 `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true`,
 `HOME_EXPENSE_MAIL_FROM` (the sender address) and `HOME_EXPENSE_BASE_URL` (the public address of the site, for example
 `https://pay.example.com`, used to build the link in the email). For Gmail use an app password.
+
+`HOME_EXPENSE_BASE_URL` is required for email. Without it, no email is sent, so a visitor can never get a link that points to
+another website. When email is not set up, the reset link is written to the server log instead (on Render, the Logs tab).
+The person who runs the server can open it, or send it to the account's owner. It works once, for 30 minutes.
 
 ## How different workers are handled
 
