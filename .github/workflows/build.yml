@@ -1,4 +1,4 @@
-name: Build and test
+name: Build, test and deploy
 on:
   push:
   pull_request:
@@ -14,3 +14,24 @@ jobs:
           cache: maven
       - run: chmod +x mvnw
       - run: ./mvnw -B clean verify
+
+  # Every push to main that passes the tests is deployed to Render.
+  # Needs the repository secret RENDER_DEPLOY_HOOK (Render: service, Settings, Deploy Hook).
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-main
+      cancel-in-progress: false
+    steps:
+      - name: Ask Render to deploy this commit
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "RENDER_DEPLOY_HOOK is not set, so nothing was deployed."
+            exit 1
+          fi
+          curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK&ref=${GITHUB_SHA}" > /dev/null
+          echo "Deploy requested for ${GITHUB_SHA}"
