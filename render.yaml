@@ -1,5 +1,6 @@
-# Render Blueprint: deploys the Dockerfile as a web service with a persistent disk for the SQLite records.
-# Free plan: no persistent disk, so records in /data are wiped on every restart/redeploy and the service sleeps after 15 min idle.
+# Render Blueprint: deploys the Dockerfile as a web service (free plan).
+# The free plan has no persistent disk: /data is wiped on every restart and the service sleeps after 15 min idle.
+# DATABASE_URL (Neon) is what keeps the records: the app copies its database files there and restores them on start.
 services:
   - type: web
     name: home-expense-manager
