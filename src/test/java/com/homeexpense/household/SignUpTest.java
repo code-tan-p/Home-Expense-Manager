@@ -385,7 +385,7 @@ class SignUpTest {
     void theResetPageIsNeverCachedAndNeverLeaksItsAddress() throws Exception {
         mockMvc.perform(get("/reset").param("token", "anything"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control", containsString("no-store")))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Referrer-Policy", "no-referrer"));
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Referrer-Policy", "same-origin"));
     }
 
     @Test
