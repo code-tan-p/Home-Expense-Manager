@@ -102,9 +102,11 @@ public class LoginController {
 
     @GetMapping("/reset")
     public String resetForm(@RequestParam(defaultValue = "") String token, Model model, HttpServletResponse response) {
-        // The token is in the address, so keep this page out of caches and out of Referer headers.
+        // The token is in the address, so keep this page out of caches and never send its address to another site.
+        // Not "no-referrer": with that policy browsers send "Origin: null" on this page's own form post, and the
+        // same-origin check refuses it, so choosing the new password would fail with a 403.
         response.setHeader("Cache-Control", "no-store");
-        response.setHeader("Referrer-Policy", "no-referrer");
+        response.setHeader("Referrer-Policy", "same-origin");
         model.addAttribute("page", "");
         model.addAttribute("token", token);
         model.addAttribute("valid", accounts.linkIsValid(token));
