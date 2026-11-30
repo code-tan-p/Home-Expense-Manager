@@ -50,7 +50,7 @@ public class WebErrorAdvice {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public String tooLarge(HttpServletRequest request, HttpServletResponse response, RedirectAttributes flash, Model model) {
-        return problem("That file is too large to be a backup of this program.", 413, request, response, flash, model);
+        return problem("That file is too large to be a backup of this program. The limit is 50 MB. Download a fresh backup from the Backup page and use that.", 413, request, response, flash, model);
     }
 
     @ExceptionHandler(DataAccessException.class)
