@@ -29,24 +29,41 @@ public class HomeController {
     private final DailyWorkService dailyWorkService;
     private final PayService payService;
     private final Clock clock;
+    private final com.homeexpense.service.RoutineService routine;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.homeexpense.service.WorkerService workerService;
 
-    public HomeController(DailyWorkService dailyWorkService, PayService payService, Clock clock) {
+    public HomeController(DailyWorkService dailyWorkService, PayService payService, Clock clock,
+                          com.homeexpense.service.RoutineService routine) {
+        this.routine = routine;
         this.dailyWorkService = dailyWorkService;
         this.payService = payService;
         this.clock = clock;
     }
 
     @GetMapping("/")
-    public String today(@RequestParam(required = false) LocalDate date, Model model) {
+    public String today(@RequestParam(required = false) LocalDate date, @RequestParam(required = false) java.time.YearMonth month,
+                        @RequestParam(required = false) Long open, Model model) {
+        model.addAttribute("openId", open);
         LocalDate today = LocalDate.now(clock);
         LocalDate day = date == null ? today : InputRules.requireDate(date, today);
-        DayView view = dailyWorkService.dayView(day);
+        DayView all = dailyWorkService.dayView(day);
+        // removed staff never show here, even on days they used to work
+        DayView view = new DayView(all.date(), all.workers().stream()
+                .filter(w -> workerService.isActiveToday(w.worker().getId())).toList());
         // How each worker is paid decides which box they need: litres for milk, hours for hourly pay.
         Map<Long, PaymentModel> payModels = new HashMap<>();
         for (DayView.WorkerDay workerDay : view.workers()) {
             Long id = workerDay.worker().getId();
             payService.primaryModelOn(id, day).ifPresent(m -> payModels.put(id, m));
         }
+        Map<Long, List<com.homeexpense.service.RoutineService.TaskRow>> routines = new HashMap<>();
+        for (DayView.WorkerDay workerDay : view.workers()) {
+            routines.put(workerDay.worker().getId(), routine.tasksOn(workerDay.worker().getId(), day));
+        }
+        model.addAttribute("routines", routines);
+        model.addAttribute("future", day.isAfter(today));
+        MiniCalendar.addTo(model, month == null ? java.time.YearMonth.from(day) : month, today, day);
         model.addAttribute("page", "today");
         model.addAttribute("date", day);
         model.addAttribute("previous", day.minusDays(1));
@@ -87,6 +104,16 @@ public class HomeController {
             default -> WorkDetails.completed();
         };
         dailyWorkService.recordScheduled(workerId, date, entryId, details);
+        flash.addFlashAttribute("ok", "Saved.");
+        return "redirect:/?date=" + date;
+    }
+
+    /** Marks one expected activity as done for the morning only or the evening only. */
+    @PostMapping("/work/half")
+    public String half(@RequestParam LocalDate date, @RequestParam Long workerId, @RequestParam Long entryId,
+                       @RequestParam String part, RedirectAttributes flash) {
+        InputRules.requireDate(date, LocalDate.now(clock));
+        dailyWorkService.recordHalfDay(workerId, date, entryId, "morning".equals(part));
         flash.addFlashAttribute("ok", "Saved.");
         return "redirect:/?date=" + date;
     }

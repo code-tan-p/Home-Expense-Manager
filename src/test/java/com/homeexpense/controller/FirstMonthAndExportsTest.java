@@ -99,7 +99,7 @@ class FirstMonthAndExportsTest extends SqliteIntegrationTest {
         workedLastTwoDays("2025-05");
         assertThat(earningsService.preview(id, YearMonth.of(2025, 5)).totalPaise()).as("the old mistake").isEqualTo(300000L);
 
-        mockMvc.perform(get("/staff")).andExpect(content().string(containsString("Check the first month's salary")))
+        mockMvc.perform(get("/staff/list")).andExpect(content().string(containsString("Check the first month's salary")))
                 .andExpect(content().string(containsString("Old Style Open")))
                 .andExpect(content().string(containsString("29 working days of May before the start were not counted")));
         mockMvc.perform(get("/overview")).andExpect(content().string(containsString("may have been paid as a full month")));
@@ -137,7 +137,7 @@ class FirstMonthAndExportsTest extends SqliteIntegrationTest {
         workedLastTwoDays("2025-07");
         mockMvc.perform(post("/pay/close").param("workerId", settled.toString()).param("month", "2025-07"));
 
-        mockMvc.perform(get("/staff")).andExpect(content().string(containsString("₹2806.45")));
+        mockMvc.perform(get("/staff/list")).andExpect(content().string(containsString("₹2806.45")));
         mockMvc.perform(post("/staff/first-month/correct").param("workerId", settled.toString()).param("start", "2025-07-30")
                         .param("laterMonth", "2025-08").param("reason", "first month counted as full"))
                 .andExpect(flash().attribute("ok", containsString("taken off 2025-08")));

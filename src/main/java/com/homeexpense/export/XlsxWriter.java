@@ -23,7 +23,7 @@ public final class XlsxWriter {
     public record Money(long paise) {
     }
 
-    private record Sheet(String name, List<String> header, List<List<Object>> rows, int[] widths) {
+    private record Sheet(String name, List<String> header, List<String> subHeader, List<List<Object>> rows, int[] widths) {
     }
 
     private final List<Sheet> sheets = new ArrayList<>();
@@ -33,7 +33,16 @@ public final class XlsxWriter {
      * {@code null} (an empty cell). {@code widths} are column widths in characters.
      */
     public XlsxWriter sheet(String name, List<String> header, List<List<Object>> rows, int... widths) {
-        sheets.add(new Sheet(safeSheetName(name), header, rows, widths));
+        sheets.add(new Sheet(safeSheetName(name), header, null, rows, widths));
+        return this;
+    }
+
+    /**
+     * A sheet with two header rows. A {@code null} in {@code header} continues the group started by the cell before
+     * it, and those cells are merged (tasks above, their timings in {@code subHeader} below).
+     */
+    public XlsxWriter groupedSheet(String name, List<String> header, List<String> subHeader, List<List<Object>> rows, int... widths) {
+        sheets.add(new Sheet(safeSheetName(name), header, subHeader, rows, widths));
         return this;
     }
 
@@ -124,7 +133,7 @@ public final class XlsxWriter {
         StringBuilder x = new StringBuilder("""
                 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
                 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">\
-                <sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>""");
+                <sheetViews><sheetView workbookViewId="0"><pane ySplit="HEADROWS" topLeftCell="AHEADTOP" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>""".replace("HEADROWS", sheet.subHeader() == null ? "1" : "2").replace("AHEADTOP", sheet.subHeader() == null ? "A2" : "A3"));
         if (sheet.widths().length > 0) {
             x.append("<cols>");
             for (int c = 0; c < sheet.widths().length; c++) {
@@ -137,10 +146,34 @@ public final class XlsxWriter {
         List<Object> header = new ArrayList<>(sheet.header());
         row(x, 1, header, true);
         int r = 2;
+        if (sheet.subHeader() != null) {
+            row(x, r++, new ArrayList<>(sheet.subHeader()), true);
+        }
         for (List<Object> row : sheet.rows()) {
             row(x, r++, row, false);
         }
-        return x.append("</sheetData></worksheet>").toString();
+        x.append("</sheetData>");
+        if (sheet.subHeader() != null) {
+            List<String> merges = new ArrayList<>();
+            for (int c = 0; c < header.size(); c++) {
+                if (header.get(c) == null) {
+                    continue;
+                }
+                int end = c;
+                while (end + 1 < header.size() && header.get(end + 1) == null) {
+                    end++;
+                }
+                if (end > c) {
+                    merges.add(column(c) + "1:" + column(end) + "1");
+                }
+            }
+            if (!merges.isEmpty()) {
+                x.append("<mergeCells count=\"").append(merges.size()).append("\">");
+                merges.forEach(m -> x.append("<mergeCell ref=\"").append(m).append("\"/>"));
+                x.append("</mergeCells>");
+            }
+        }
+        return x.append("</worksheet>").toString();
     }
 
     private static void row(StringBuilder x, int number, List<Object> cells, boolean header) {

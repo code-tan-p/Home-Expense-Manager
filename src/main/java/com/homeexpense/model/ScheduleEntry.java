@@ -53,6 +53,9 @@ public class ScheduleEntry {
     @Column(name = "expected_quantity_milli")
     private Long expectedQuantityMilli;
 
+    @Column(name = "times_per_day", nullable = false)
+    private int timesPerDay = 1;
+
     protected ScheduleEntry() {
         // Required by JPA
     }
@@ -60,6 +63,13 @@ public class ScheduleEntry {
     public ScheduleEntry(WorkSchedule schedule, DayOfWeek dayOfWeek, Task task, Shift shift,
                          LocalTime startTime, LocalTime endTime, Integer durationMinutes,
                          Long expectedQuantityMilli) {
+        this(schedule, dayOfWeek, task, shift, startTime, endTime, durationMinutes, expectedQuantityMilli, 1);
+    }
+
+    public ScheduleEntry(WorkSchedule schedule, DayOfWeek dayOfWeek, Task task, Shift shift,
+                         LocalTime startTime, LocalTime endTime, Integer durationMinutes,
+                         Long expectedQuantityMilli, int timesPerDay) {
+        this.timesPerDay = timesPerDay;
         this.schedule = schedule;
         this.dayOfWeek = dayOfWeek;
         this.task = task;
@@ -98,6 +108,11 @@ public class ScheduleEntry {
 
     public Long getId() {
         return id;
+    }
+
+    /** How many times a day the activity is expected. Only a note on the schedule; it never changes pay. */
+    public int getTimesPerDay() {
+        return timesPerDay;
     }
 
     public WorkSchedule getSchedule() {

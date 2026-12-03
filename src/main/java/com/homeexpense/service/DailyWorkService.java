@@ -155,6 +155,23 @@ public class DailyWorkService {
         return new RecordResult(saved, List.of());
     }
 
+    /** Records that a task was done for only half the day: the morning or the evening. */
+    public RecordResult recordHalfDay(Long workerId, LocalDate date, Long scheduleEntryId, boolean morning) {
+        Worker worker = workerService.getWorker(workerId);
+        requireDate(date);
+        ScheduleEntry entry = requireExpectedEntry(worker, date, scheduleEntryId);
+        requireNotLocked(worker, date);
+        workRecordRepository.findCurrentForExpected(entry.getId(), date).ifPresent(existing -> {
+            throw new BusinessRuleException(describe(entry) + " on " + date + " is already recorded for " + worker.getName() + ".");
+        });
+        String note = morning ? "Morning only" : "Evening only";
+        WorkDetails details = new WorkDetails(WorkOutcome.PARTIAL, null, null, null, null, null, note);
+        WorkRecord saved = workRecordRepository.saveAndFlush(newRecord(worker, date, entry, entry.getTask(), entry.getShift(),
+                details, new Validated(null, note), entry.scheduledMinutes(), entry.getExpectedQuantityMilli(), null));
+        auditService.record(workerId, ENTITY_WORK_RECORD, saved.getId(), "RECORD", summary(saved));
+        return new RecordResult(saved, List.of());
+    }
+
     /**
      * Records work that was not on the schedule: an additional activity on a working day, or
      * work on a regular day off. Likely duplicates are only saved when {@code confirmDuplicate}.
@@ -313,6 +330,9 @@ public class DailyWorkService {
         }
         WorkOutcome outcome = details.outcome();
         String note = WorkerService.blankToNull(details.note());
+        if (details.timesDone() < 1 || details.timesDone() > 20 || (outcome == WorkOutcome.NOT_DONE && details.timesDone() != 1)) {
+            throw new BusinessRuleException("A task can be done between 1 and 20 times a day.");
+        }
 
         LocalDate today = LocalDate.now(clock);
         if (date.isAfter(today)) {
@@ -457,7 +477,7 @@ public class DailyWorkService {
                                  WorkRecord replaces) {
         return new WorkRecord(worker, date, entry, task, shift, details.outcome(), details.absenceReason(),
                 expectedMinutes, expectedQuantity, details.actualStart(), details.actualEnd(), valid.actualMinutes(),
-                details.actualQuantityMilli(), valid.note(), clock.instant(), replaces);
+                details.actualQuantityMilli(), valid.note(), clock.instant(), replaces).withTimesDone(details.timesDone());
     }
 
     private WorkRecord getRecord(Long recordId) {

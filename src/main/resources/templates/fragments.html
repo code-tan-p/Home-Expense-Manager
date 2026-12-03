@@ -34,6 +34,7 @@
         <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
         <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></symbol>
         <symbol id="i-system" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+        <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7v.5M12 17h.01"/></symbol>
         <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
     </svg>
 
@@ -61,22 +62,13 @@
                 <a th:href="@{/overview}" class="nav-link" th:classappend="${active == 'overview'} ? 'active'"
                    th:attr="aria-current=${active == 'overview'} ? 'page' : null" title="Overview">
                     <svg class="ico" aria-hidden="true"><use href="#i-overview"/></svg><span class="sb-label">Overview</span></a>
-                <p class="nav-group sb-label">Every day</p>
                 <a th:href="@{/}" class="nav-link" th:classappend="${active == 'today'} ? 'active'"
-                   th:attr="aria-current=${active == 'today'} ? 'page' : null" title="Today">
-                    <svg class="ico" aria-hidden="true"><use href="#i-today"/></svg><span class="sb-label">Today</span></a>
-                <a th:href="@{/calendar}" class="nav-link" th:classappend="${active == 'calendar'} ? 'active'"
-                   th:attr="aria-current=${active == 'calendar'} ? 'page' : null" title="Calendar">
-                    <svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg><span class="sb-label">Calendar</span></a>
-                <p class="nav-group sb-label">People and money</p>
-                <a th:href="@{/staff}" class="nav-link" th:classappend="${active == 'staff'} ? 'active'"
+                   th:attr="aria-current=${active == 'today'} ? 'page' : null" title="Attendance">
+                    <svg class="ico" aria-hidden="true"><use href="#i-today"/></svg><span class="sb-label">Attendance</span></a>
+                <a th:href="@{/staff/list}" class="nav-link" th:classappend="${active == 'staff'} ? 'active'"
                    th:attr="aria-current=${active == 'staff'} ? 'page' : null" title="Staff">
                     <svg class="ico" aria-hidden="true"><use href="#i-staff"/></svg><span class="sb-label">Staff</span></a>
-                <a th:href="@{/pay}" class="nav-link" th:classappend="${active == 'pay'} ? 'active'"
-                   th:attr="aria-current=${active == 'pay'} ? 'page' : null" title="Pay">
-                    <svg class="ico" aria-hidden="true"><use href="#i-pay"/></svg><span class="sb-label">Pay</span></a>
-                <p class="nav-group sb-label">Records</p>
-                <a th:href="@{/reports}" class="nav-link" th:classappend="${active == 'reports'} ? 'active'"
+                <a th:href="@{/staff-reports}" class="nav-link" th:classappend="${active == 'reports'} ? 'active'"
                    th:attr="aria-current=${active == 'reports'} ? 'page' : null" title="Reports">
                     <svg class="ico" aria-hidden="true"><use href="#i-reports"/></svg><span class="sb-label">Reports</span></a>
                 <a th:href="@{/backup}" class="nav-link" th:classappend="${active == 'backup'} ? 'active'"
@@ -85,6 +77,26 @@
             </nav>
 
             <div class="sb-foot">
+                <button type="button" class="btn tutorial-btn" data-tutorial-open title="How to use">
+                    <svg class="ico" aria-hidden="true"><use href="#i-help"/></svg><span class="sb-label">How to use</span>
+                </button>
+                <dialog class="detail-dialog tutorial-dialog" id="tutorialDialog" aria-labelledby="tutorialTitle">
+                    <h2 id="tutorialTitle">How to use</h2>
+                    <ol class="tutorial-steps">
+                        <li><b>Staff</b> — Add staff with their name, type of worker and start date. Open a person to add their
+                            tasks (Cook, Cleaning…), each with its timings (Morning, Evening…) and the days it is done.</li>
+                        <li><b>Attendance</b> — Pick a day, open a person and tap each timing box:
+                            <span class="tut-mark came">✓</span> came → <span class="tut-mark missed">✗</span> missed →
+                            <span class="tut-mark holiday">H</span> holiday → empty. Then press <b>Save</b>.
+                            Holidays can be marked ahead for days still to come.</li>
+                        <li><b>Overview</b> — Day view shows what was marked on a day. Month view counts shifts came and
+                            missed so far this month (holidays are not counted as missed). Counts update after midnight.</li>
+                        <li><b>Reports</b> — Choose a person and a month, then download Excel or PDF.
+                            Removed staff are under <b>Show removed staff</b>, where you can also bring them back.</li>
+                        <li><b>Backup</b> — Save a copy of all your data now and then.</li>
+                    </ol>
+                    <p class="actions"><button type="button" class="btn primary" data-tutorial-close>Got it</button></p>
+                </dialog>
                 <div th:replace="~{fragments :: themeSwitch}"></div>
                 <a th:if="${signedInName != null}" class="user-card" th:href="@{/account}"
                    th:classappend="${active == 'account'} ? 'active'" th:attr="aria-current=${active == 'account'} ? 'page' : null">

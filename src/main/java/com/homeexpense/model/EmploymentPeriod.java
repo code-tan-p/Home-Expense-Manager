@@ -51,6 +51,10 @@ public class EmploymentPeriod {
         return !date.isBefore(startDate) && (endDate == null || !date.isAfter(endDate));
     }
 
+    public void changeStart(LocalDate newStart) {
+        this.startDate = newStart;
+    }
+
     public void close(LocalDate lastWorkingDay, String reason) {
         this.endDate = lastWorkingDay;
         this.endReason = reason;

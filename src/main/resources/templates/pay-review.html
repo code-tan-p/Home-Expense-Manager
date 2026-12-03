@@ -6,7 +6,7 @@
 <main>
     <h1>Review <span th:text="${worker.name}">Name</span> before closing</h1>
     <p class="sub"><span th:text="${#temporals.format(month, 'MMMM yyyy')}">October 2026</span>. A month can be closed only when everything below is decided.</p>
-    <p class="actions"><a class="btn tiny" th:href="@{/pay(month=${month})}">&larr; Back to Monthly Pay</a></p>
+    <p class="actions"></p>
 
     <div th:replace="~{fragments :: messages}"></div>
 

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Staff')}"></head>
+<body>
+<header th:replace="~{fragments :: header('staff')}"></header>
+<main>
+    <h1>Staff</h1>
+    <p class="sub">Choose what you want to do.</p>
+
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <div class="choice-grid">
+        <a class="choice-card" th:href="@{/staff/list}">
+            <svg class="ico" aria-hidden="true"><use href="#i-staff"/></svg>
+            <span class="choice-title">View staff</span>
+            <span class="choice-text" th:text="${count == 0 ? 'Nobody added yet' : (count == 1 ? '1 person' : count + ' people')}">3 people</span>
+        </a>
+        <a class="choice-card" th:href="@{/staff/add}">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span class="choice-title">Add staff</span>
+            <span class="choice-text">Add a new person, with their pay and weekdays</span>
+        </a>
+    </div>
+</main>
+</body>
+</html>

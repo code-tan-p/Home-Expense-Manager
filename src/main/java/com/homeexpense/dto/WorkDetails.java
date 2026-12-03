@@ -10,7 +10,17 @@ import com.homeexpense.model.WorkOutcome;
  * are worked out from them. Quantities are in thousandths of a unit (1.5 litres = 1500).
  */
 public record WorkDetails(WorkOutcome outcome, AbsenceReason absenceReason, LocalTime actualStart, LocalTime actualEnd,
-                          Integer actualMinutes, Long actualQuantityMilli, String note) {
+                          Integer actualMinutes, Long actualQuantityMilli, String note, int timesDone) {
+
+    public WorkDetails(WorkOutcome outcome, AbsenceReason absenceReason, LocalTime actualStart, LocalTime actualEnd,
+                       Integer actualMinutes, Long actualQuantityMilli, String note) {
+        this(outcome, absenceReason, actualStart, actualEnd, actualMinutes, actualQuantityMilli, note, 1);
+    }
+
+    /** The same details, with the task done this many times that day (1 to 20). */
+    public WorkDetails withTimes(int times) {
+        return new WorkDetails(outcome, absenceReason, actualStart, actualEnd, actualMinutes, actualQuantityMilli, note, times);
+    }
 
     public static WorkDetails completed() {
         return new WorkDetails(WorkOutcome.COMPLETED, null, null, null, null, null, null);
@@ -37,6 +47,6 @@ public record WorkDetails(WorkOutcome outcome, AbsenceReason absenceReason, Loca
     }
 
     public WorkDetails withNote(String newNote) {
-        return new WorkDetails(outcome, absenceReason, actualStart, actualEnd, actualMinutes, actualQuantityMilli, newNote);
+        return new WorkDetails(outcome, absenceReason, actualStart, actualEnd, actualMinutes, actualQuantityMilli, newNote, timesDone);
     }
 }

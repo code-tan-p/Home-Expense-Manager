@@ -13,7 +13,8 @@
         <div class="flash ok" th:if="${param.deleted}" role="status">Your account and records were deleted.</div>
         <form th:action="@{/login}" method="post">
             <label for="username">Email</label>
-            <input id="username" type="email" name="username" autocomplete="username" autofocus required>
+            <!-- TEMPORARY: type="text" so that the demo word xxx is accepted. Put back type="email" when the demo sign-in is removed. -->
+            <input id="username" type="text" name="username" autocomplete="username" autofocus required>
             <label for="password" style="margin-top:.75rem">Password</label>
             <input id="password" type="password" name="password" autocomplete="current-password" required
                    style="margin-bottom:1rem">

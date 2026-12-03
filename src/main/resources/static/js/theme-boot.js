@@ -15,4 +15,8 @@
     var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
     root.setAttribute('data-theme-pref', pref);
+    // Inside the installed program's own window (not a browser): downloads and printing work differently there.
+    if (navigator.userAgent.indexOf('HomeExpenseDesktop') >= 0) {
+        root.classList.add('is-desktop');
+    }
 })();

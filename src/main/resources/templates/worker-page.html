@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Staff page')}"></head>
+<body>
+<header th:replace="~{fragments :: header(${fromToday} ? 'today' : 'staff')}"></header>
+<main>
+    <h1 th:text="${worker.name}">Name</h1>
+    <p class="sub"><span th:text="${worker.workerType.name}">Maid</span> · details and work</p>
+    <p class="actions noprint"><a class="btn tiny" th:unless="${fromToday}" th:href="@{/staff/list}">&larr; View staff</a>
+        <a class="btn tiny" th:if="${fromToday}" th:href="@{/}">&larr; Pay</a>
+</p>
+
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <div class="worker-layout single">
+        <div class="worker-main">
+            <section class="card">
+                <h2>Staff details</h2>
+                <div class="person">
+                    <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(worker.name, 0, 1))}">A</div>
+                    <div>
+                        <div class="name" th:text="${worker.name}">Anita Sharma</div>
+                        <span class="badge done" th:if="${active}">Working</span>
+                        <span class="badge stopped" th:unless="${active}">Not working now</span>
+                    </div>
+                </div>
+                <dl class="facts">
+                    <div><dt>Job</dt><dd th:text="${worker.workerType.name}">Maid</dd></div>
+                    <div><dt>Pay</dt><dd th:text="${worker.notes != null and !worker.notes.isBlank() ? worker.notes : payText}">₹4000.00 a month</dd></div>
+                    <div><dt>Phone</dt><dd th:text="${worker.phone != null ? worker.phone : '–'}">–</dd></div>
+                    <div><dt>Started</dt><dd th:text="${started != null ? #temporals.format(started, 'd MMM yyyy') : '–'}">1 Jan 2026</dd></div>
+                </dl>
+                <div class="actions noprint" style="margin-top:1rem">
+                    <details class="edit-details">
+                        <summary class="btn tiny">Edit details</summary>
+                        <form th:action="@{/staff/{id}/edit(id=${worker.id})}" method="post" class="form-grid" style="margin-top:.75rem">
+                            <div><label for="eName">Name</label><input id="eName" type="text" name="name" required maxlength="100" th:value="${worker.name}"></div>
+                            <div><label for="eJob">Type of worker</label><input id="eJob" type="text" name="jobName" required maxlength="50" th:value="${worker.workerType.name}"></div>
+                            <div><label for="eStart">Started on</label><input id="eStart" type="date" name="start" required th:value="${started}"></div>
+                            <div><label for="ePhone">Phone (optional)</label><input id="ePhone" type="text" name="phone" maxlength="30" th:value="${worker.phone}"></div>
+                            <div><label for="ePay">Pay (optional)</label><input id="ePay" type="text" name="payNote" maxlength="100" th:value="${worker.notes != null and !worker.notes.isBlank() ? worker.notes : payText}"></div>
+                            <div style="align-self:end"><button class="btn primary" type="submit">Save</button></div>
+                        </form>
+                    </details>
+                    <form th:if="${active}" th:action="@{/staff/{id}/remove(id=${worker.id})}" method="post"
+                          th:attr="data-confirm='Remove ' + ${worker.name} + '? They disappear from the lists. Their saved ticks are kept.'">
+                        <button class="btn caution tiny" type="submit">Remove staff</button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="card" id="task-details">
+                <div class="row">
+                    <h2 style="margin:0">Task details</h2>
+                    <div class="actions noprint">
+                        <a class="btn primary tiny" th:href="@{/staff/{id}/work/new(id=${worker.id})}">+ Add work</a>
+                        <button class="btn tiny" type="button" th:if="${!rows.isEmpty()}" data-open-dialog="taskDialog">Edit task details</button>
+                    </div>
+                </div>
+                <p class="meta" th:if="${rows.isEmpty()}" style="margin:.75rem 0 0">No tasks yet. Use <strong>+ Add work</strong> to give this person a task and its timings.</p>
+                <div class="task-list" th:if="${!rows.isEmpty()}">
+                    <div class="task-item" th:each="r : ${rows}">
+                        <strong class="task-name" th:text="${r.task.name}">Cook</strong>
+                        <span class="task-count meta" th:text="${r.slots[0].slot.daysLabel()}">Mon–Sat</span>
+                        <div class="task-timings">
+                            <span class="timing-chip" th:each="s : ${r.slots}" th:text="${s.slot.name}">Morning</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <dialog class="task-dialog" id="taskDialog" th:attr="data-open-now=${editing} ? 'yes' : null">
+                <div class="row">
+                    <h2 style="margin:0">Edit task details</h2>
+                    <button class="btn tiny" type="button" data-close-dialog>Close</button>
+                </div>
+                <p class="meta" style="margin-top:.75rem">Change a timing's name, add another timing, delete a timing, or delete the whole task.
+                    Days already saved keep what was ticked.</p>
+                <p class="meta" th:if="${rows.isEmpty()}">Nothing to edit yet.</p>
+                <div class="edit-task" th:each="r : ${rows}">
+                    <div class="row">
+                        <strong th:text="${r.task.name}">Cook</strong>
+                        <form th:action="@{/staff/{id}/work/{t}/delete(id=${worker.id}, t=${r.task.id})}" method="post"
+                              th:attr="data-confirm='Delete ' + ${r.task.name} + ' for ' + ${worker.name} + '? Days already saved keep their ticks.'">
+                            <button class="btn caution tiny" type="submit">Delete task</button>
+                        </form>
+                    </div>
+                    <div class="edit-slot" th:each="s : ${r.slots}">
+                        <form th:action="@{/staff/{id}/timing/{s}/rename(id=${worker.id}, s=${s.slot.id})}" method="post" class="actions">
+                            <input class="small" type="text" name="name" maxlength="40" required th:value="${s.slot.name}" aria-label="Timing name">
+                            <button class="btn tiny" type="submit">Change timing</button>
+                        </form>
+                        <form th:if="${r.slots.size() > 1}" th:action="@{/staff/{id}/timing/{s}/delete(id=${worker.id}, s=${s.slot.id})}" method="post"
+                              th:attr="data-confirm='Delete the timing ' + ${s.slot.name} + ' of ' + ${r.task.name} + '?'">
+                            <button class="btn caution tiny" type="submit">Delete timing</button>
+                        </form>
+                    </div>
+                    <form th:action="@{/staff/{id}/work/{t}/days(id=${worker.id}, t=${r.task.id})}" method="post" class="actions task-days-form">
+                        <span class="days">
+                            <label th:each="d : ${weekdays}">
+                                <input type="checkbox" name="days" th:value="${d.name()}" th:checked="${r.slots[0].slot.worksOn(d)}">
+                                <span th:text="${#strings.capitalize(#strings.toLowerCase(#strings.substring(d.name(), 0, 3)))}">Mon</span>
+                            </label>
+                        </span>
+                        <button class="btn tiny" type="submit">Save days</button>
+                    </form>
+                    <form th:action="@{/staff/{id}/work/{t}/timing(id=${worker.id}, t=${r.task.id})}" method="post" class="actions">
+                        <input class="small" type="text" name="name" maxlength="40" required placeholder="New timing, e.g. Night" aria-label="New timing">
+                        <button class="btn tiny" type="submit">Add timing</button>
+                    </form>
+                </div>
+            </dialog>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var dialog = document.getElementById('taskDialog');
+            if (!dialog) { return; }
+            document.querySelectorAll('[data-open-dialog]').forEach(function (b) {
+                b.addEventListener('click', function () { dialog.showModal(); });
+            });
+            dialog.querySelectorAll('[data-close-dialog]').forEach(function (b) {
+                b.addEventListener('click', function () { dialog.close(); });
+            });
+            // clicking the dimmed area outside closes it
+            dialog.addEventListener('click', function (e) { if (e.target === dialog) { dialog.close(); } });
+            if (dialog.getAttribute('data-open-now') === 'yes') { dialog.showModal(); }
+        })();
+    </script>
+</main>
+</body>
+</html>

@@ -1,0 +1,82 @@
+name: Desktop installers
+# Builds the installed (offline, one-computer) version of Home Expense Manager:
+#   Windows:  an installer (.exe) and a no-install zip
+#   Linux:    a .deb package
+# Start it from the Actions tab ("Run workflow"), or push a tag such as v0.1.0. The files appear under
+# "Artifacts" on the run, and (for a tag) on a draft release.
+# A Windows installer can only be built on Windows and a .deb only on Linux, so each has its own job.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      # jpackage needs the WiX Toolset (version 3) to make an .exe installer.
+      - name: WiX Toolset
+        run: |
+          if ! command -v candle.exe > /dev/null; then
+            choco install wixtoolset -y --no-progress
+          fi
+          WIX="$(ls -d "/c/Program Files (x86)/WiX Toolset v3"* 2>/dev/null | tail -1)"
+          echo "WiX found at: $WIX"
+          echo "$(cygpath -w "$WIX/bin")" >> "$GITHUB_PATH"
+      # The no-install version first: every build starts from an empty output folder, so the installer comes last.
+      - name: Build the no-install version
+        run: |
+          packaging/build-desktop.sh app-image
+          mkdir -p packaging/portable
+          cp -r "packaging/output/Home Expense Manager" packaging/portable/
+          cd packaging/portable
+          jar --create --file ../Home-Expense-Manager-windows-portable.zip --no-manifest "Home Expense Manager"
+      - name: Build the installer
+        run: packaging/build-desktop.sh exe --skip-build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            packaging/output/*.exe
+            packaging/Home-Expense-Manager-windows-portable.zip
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: packaging/build-desktop.sh deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: packaging/output/*.deb
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: files/**/*

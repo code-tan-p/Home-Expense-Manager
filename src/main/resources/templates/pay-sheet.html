@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Pay sheet')}"></head>
+<body>
+<header th:replace="~{fragments :: header('staff')}"></header>
+<main>
+    <h1>Pay sheet: <span th:text="${worker.name}">Name</span></h1>
+    <p class="sub"><span th:text="${worker.workerType.name}">Maid</span> · which days came and what work was done</p>
+    <p class="actions noprint"><a class="btn tiny" th:href="@{/staff/list}">&larr; View staff</a>
+        <a class="btn tiny" th:href="@{/attendance/{id}(id=${worker.id}, month=${month})}">Attendance records</a></p>
+
+    <div class="toolbar">
+        <a class="btn" th:href="@{/pay/sheet/{id}(id=${worker.id}, month=${previous})}" aria-label="Earlier month">&larr;</a>
+        <span class="date" th:text="${#temporals.format(month, 'MMMM yyyy')}">October 2026</span>
+        <a class="btn" th:href="@{/pay/sheet/{id}(id=${worker.id}, month=${next})}" aria-label="Later month">&rarr;</a>
+    </div>
+
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card">
+        <p class="meta">Each row is a day and each column is a task. Choose <strong>✓ Done</strong> when the task was done (or how many times, if more than once) and
+            <strong>✗ Not done</strong> when it was not. <strong>–</strong> means nothing is recorded yet. A ✗ means they did not come:
+            it is not paid, and nothing is taken off unless you approve it later. Changing a day that is already saved keeps the earlier
+            entry in the Attendance records.</p>
+        <p class="meta" th:if="${!canEdit}">This person is paid by the hour or by the litre, so the hours or litres are entered on the
+            Today screen. This sheet only shows them.</p>
+        <p><strong th:text="${daysCame}">0</strong> <span th:text="${daysCame == 1 ? 'day' : 'days'}">days</span> came this month.</p>
+
+        <form th:action="@{/pay/sheet/{id}(id=${worker.id})}" method="post" class="js-sheet-form">
+        <input type="hidden" name="month" th:value="${month}">
+        <p class="actions noprint" th:if="${anyEditable}">
+            <button class="btn" type="button" data-tick-all>✓ Tick all tasks as per frequency</button>
+            <button class="btn primary" type="submit">Save changes</button>
+            <span class="meta" data-sheet-count></span>
+        </p>
+        <div class="tablewrap">
+        <table class="sheet">
+            <thead>
+            <tr>
+                <th scope="col">Day</th>
+                <th scope="col">Status</th>
+                <th scope="col" th:each="c : ${columns}" th:text="${c.name}">Cook</th>
+                <th scope="col">Note</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="d : ${days}" th:classappend="${d.future} ? 'future'">
+                <th scope="row" class="sheet-day">
+                    <span th:text="${#temporals.format(d.date, 'EEE d MMM')}">Mon 1 Oct</span>
+                    <button class="btn tiny noprint" type="button" data-tick-day th:if="${canEdit and !d.future}"
+                            th:attr="aria-label='Tick all tasks on ' + ${#temporals.format(d.date, 'd MMMM')}">✓ day</button>
+                </th>
+                <td><span class="badge" th:if="${!d.status.isEmpty()}" th:text="${d.status}"
+                          th:classappend="${d.statusClass == 'came'} ? 'done' : (${d.statusClass == 'part'} ? 'wait' : 'off')">Came</span></td>
+                <td th:each="cell, st : ${d.cells}" class="sheet-cell" th:classappend="${!cell.expected} ? 'unplanned'">
+                    <th:block th:if="${cell.editable}">
+                        <select th:name="'c_' + ${cell.key}" th:attr="data-old=${cell.value}, data-expected=${cell.expected}, data-times=${cell.times > 10 ? 10 : cell.times},
+                                aria-label=${#temporals.format(d.date, 'd MMMM') + ': ' + columns[st.index].name}">
+                            <option value="NONE" th:selected="${cell.value == 'NONE'}">–</option>
+                            <option th:each="n : ${#numbers.sequence(1, 10)}" th:value="'DONE:' + ${n}"
+                                    th:text="${n == 1 ? '✓ Done' : '✓ ' + n + '×'}" th:selected="${cell.value == 'DONE:' + n}">✓ Done</option>
+                            <option value="ABSENT" th:if="${cell.expected}" th:selected="${cell.state == 'ABSENT'}">✗ Not done</option>
+                        </select>
+                        <span class="meta" th:if="${cell.expected}" th:text="'planned ' + ${cell.times} + '×'">planned 2×</span>
+                    </th:block>
+                    <span th:unless="${cell.editable}" th:text="${cell.text}">✓ done</span>
+                </td>
+                <td class="meta" th:text="${d.note}">note</td>
+            </tr>
+            </tbody>
+            <tfoot th:if="${!columns.isEmpty()}">
+            <tr>
+                <th scope="row" colspan="2">Month total</th>
+                <td th:each="t : ${totals}" th:text="${t}">3 times</td>
+                <td></td>
+            </tr>
+            </tfoot>
+        </table>
+        </div>
+        <p class="actions noprint" th:if="${anyEditable}">
+            <button class="btn primary" type="submit">Save changes</button>
+        </p>
+        </form>
+        <p class="meta" th:if="${columns.isEmpty()}">No tasks are set up for this person yet. Add them with Edit details on the View staff page.</p>
+    </section>
+</main>
+</body>
+</html>

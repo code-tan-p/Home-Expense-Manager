@@ -229,11 +229,11 @@ class MonthEndActionsTest extends SqliteIntegrationTest {
                 .andExpect(flash().attribute("ok", containsString("Night guard")));
         mockMvc.perform(post("/staff/jobs").header("Referer", "http://localhost/staff").param("name", "night guard"))
                 .andExpect(flash().attributeExists("error"));
-        mockMvc.perform(get("/staff")).andExpect(content().string(containsString("Night guard")));
+        mockMvc.perform(get("/staff/add")).andExpect(content().string(containsString("Night guard")));
 
         Long id = marchWorker("Leaving Maid");
         mockMvc.perform(post("/pay/close").param("workerId", id.toString()).param("month", "2025-08"));
-        mockMvc.perform(get("/staff")).andExpect(content().string(containsString("Money still open for")))
+        mockMvc.perform(get("/staff/list")).andExpect(content().string(containsString("Money still open for")))
                 .andExpect(content().string(containsString("₹193.55 unpaid")));
     }
 

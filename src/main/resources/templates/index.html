@@ -1,117 +1,63 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Today')}"></head>
+<head th:replace="~{fragments :: head('Attendance')}"></head>
 <body>
 <header th:replace="~{fragments :: header('today')}"></header>
 <main data-live>
-    <h1>Today</h1>
-    <p class="sub">
-        <span th:text="${#temporals.format(date, 'EEEE, d MMMM yyyy')}">Thursday, 30 October 2026</span>
-        <span th:if="${pending > 0}"> · <strong th:text="${pending} + ' still to record'">2 still to record</strong></span>
-        <span th:if="${pending == 0 and !view.workers().isEmpty()}"> · All recorded</span>
-    </p>
-
-    <div th:replace="~{fragments :: messages}"></div>
-
-    <div class="toolbar">
-        <a class="btn" th:href="@{/(date=${previous})}" aria-label="Previous day">&larr;</a>
-        <a class="btn" th:href="@{/(date=${next})}" aria-label="Next day">&rarr;</a>
-        <a class="btn quiet" th:unless="${isToday}" th:href="@{/}">Back to today</a>
-        <span class="spacer"></span>
-        <form th:action="@{/work/all-present}" method="post" th:if="${pending > 0}"
-              title="Marks everyone not recorded yet as worked. Milk and hourly workers are skipped. Each entry can be undone.">
-            <input type="hidden" name="date" th:value="${date}">
-            <button class="btn primary" type="submit">Mark all as worked</button>
-        </form>
-    </div>
-
-    <div class="card empty" th:if="${view.workers().isEmpty()}">
-        <p>No one is working on this day yet.</p>
-        <a class="btn primary" th:href="@{/staff}">Add your first worker</a>
-    </div>
-
-    <div class="card-grid" th:if="${!view.workers().isEmpty()}">
-    <section class="card" th:each="day : ${view.workers()}" th:id="'w-' + ${day.worker().id}"
-             th:with="model=${payModels.get(day.worker().id)},
-                      milk=${payModels.get(day.worker().id) != null and payModels.get(day.worker().id).name() == 'PER_UNIT'},
-                      hourly=${payModels.get(day.worker().id) != null and payModels.get(day.worker().id).name() == 'HOURLY'}">
-        <div class="row">
-            <div class="person">
-                <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(day.worker().name, 0, 1))}">A</div>
-                <div>
-                    <div class="name"><span th:text="${day.worker().name}">Anita Sharma</span>
-                        <a class="btn tiny name-action" th:href="@{/calendar(workerId=${day.worker().id})}">Calendar</a></div>
-                    <div class="meta" th:text="${day.worker().workerType.name}">Maid</div>
-                </div>
-            </div>
-            <span class="badge off" th:if="${day.dayType().name() == 'REGULAR_DAY_OFF' and day.unscheduled().isEmpty()}">Day off</span>
-        </div>
-
-        <div class="activity row" th:each="a : ${day.expected()}">
-            <div th:text="${a.entry().task != null ? a.entry().task.name : a.entry().shift.name}">Daily work</div>
-
-            <div class="actions" th:if="${a.recorded}">
-                <span class="badge done" th:if="${a.record().outcome.name() == 'COMPLETED' and a.record().actualQuantityMilli != null}"
-                      th:text="'Done · ' + ${#numbers.formatDecimal(a.record().actualQuantityMilli / 1000.0, 1, 'NONE', 2, 'POINT')} + ' litres'">Done</span>
-                <span class="badge done" th:if="${a.record().outcome.name() == 'COMPLETED' and a.record().actualQuantityMilli == null}">Done</span>
-                <span class="badge off" th:if="${a.record().outcome.name() == 'PARTIAL'}">Partly done</span>
-                <span class="badge off" th:if="${a.record().outcome.name() == 'NOT_DONE' and a.record().absenceReason.name() == 'APPROVED_LEAVE'}">On leave</span>
-                <span class="badge off" th:if="${a.record().outcome.name() == 'NOT_DONE' and a.record().absenceReason.name() == 'HOUSEHOLD_HOLIDAY'}"
-                      th:text="${milk ? 'No delivery' : 'Holiday (we are away)'}">Our holiday</span>
-                <span class="badge wait" th:if="${a.record().outcome.name() == 'NOT_DONE' and a.record().absenceReason.name() == 'UNAUTHORIZED_ABSENCE'}">Didn't come</span>
-                <form th:if="${a.record().absenceReason != null and a.record().absenceReason.name() == 'UNAUTHORIZED_ABSENCE' and a.record().deductionDecision.name() == 'PENDING'}"
-                      th:action="@{/work/deduction}" method="post" class="actions">
-                    <input type="hidden" name="date" th:value="${date}">
-                    <input type="hidden" name="recordId" th:value="${a.record().id}">
-                    <span class="meta">Reduce pay for this day?</span>
-                    <button class="btn caution" name="decision" value="APPROVED" type="submit">Yes, reduce</button>
-                    <button class="btn" name="decision" value="WAIVED" type="submit">No, pay in full</button>
-                </form>
-                <span class="meta" th:if="${a.record().absenceReason != null and a.record().absenceReason.name() == 'UNAUTHORIZED_ABSENCE' and a.record().deductionDecision.name() == 'APPROVED'}">Pay reduced</span>
-                <span class="meta" th:if="${a.record().absenceReason != null and a.record().absenceReason.name() == 'UNAUTHORIZED_ABSENCE' and a.record().deductionDecision.name() == 'WAIVED'}">Paid in full</span>
-                <form th:action="@{/work/undo}" method="post">
-                    <input type="hidden" name="date" th:value="${date}">
-                    <input type="hidden" name="recordId" th:value="${a.record().id}">
-                    <button class="btn quiet" type="submit">Undo</button>
-                </form>
+    <div class="page-top">
+        <div>
+            <h1>Attendance</h1>
+            <p class="sub">
+                <span th:text="${#temporals.format(date, 'EEEE, d MMMM yyyy')}">Thursday, 30 October 2026</span>
+            </p>
+            <div th:replace="~{fragments :: messages}"></div>
+            <div class="card empty" th:if="${view.workers().isEmpty()}">
+                <p>No one is working on this day yet.</p>
+                <a class="btn primary" th:href="@{/staff}">Add your first worker</a>
             </div>
 
-            <form class="actions" th:unless="${a.recorded}" th:action="@{/work/done}" method="post">
-                <input type="hidden" name="date" th:value="${date}">
-                <input type="hidden" name="workerId" th:value="${day.worker().id}">
-                <input type="hidden" name="entryId" th:value="${a.entry().id}">
-                <input class="small" type="text" inputmode="decimal" name="quantity" placeholder="Litres" required
-                       th:if="${milk}" aria-label="Litres delivered">
-                <span class="chips" th:if="${milk}">
-                    <button class="btn chip" type="button" th:each="q : ${T(java.util.List).of('0.5','1','1.5','2')}" th:text="${q} + ' L'"
-                            th:attr="onclick='this.form.quantity.value=&quot;' + ${q} + '&quot;;this.form.requestSubmit();'">1 L</button>
-                </span>
-                <input class="small" type="text" inputmode="decimal" name="hours" placeholder="Hours" required
-                       th:if="${hourly}" aria-label="Hours worked">
-                <button class="btn primary" type="submit" th:text="${milk ? 'Save litres' : 'Done'}">Done</button>
-            </form>
+            <div class="card-stack" th:if="${!view.workers().isEmpty()}">
+                <details class="card person-card" th:each="day : ${view.workers()}" th:id="'w-' + ${day.worker().id}"
+                         th:attr="open=${openId != null and openId == day.worker().id} ? 'open' : null"
+                         th:with="rows=${routines.get(day.worker().id)}">
+                    <summary class="person">
+                        <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(day.worker().name, 0, 1))}">A</div>
+                        <div>
+                            <div class="name" th:text="${day.worker().name}">Anita Sharma</div>
+                            <div class="meta" th:text="${day.worker().workerType.name}">Maid</div>
+                        </div>
+                    </summary>
+                    <p class="meta" th:if="${rows.isEmpty()}" style="margin-top:1rem">No work set up yet.
+                        <a th:href="@{/staff/{id}(id=${day.worker().id}, date=${date})}">Add work on the staff page</a>.</p>
+                    <form th:if="${!rows.isEmpty()}" th:action="@{/staff/{id}/routine/save(id=${day.worker().id})}" method="post" style="margin-top:1rem">
+                        <input type="hidden" name="date" th:value="${date}">
+                        <input type="hidden" name="returnTo" value="today">
+                        <p class="meta cycle-help" th:text="${future} ? 'Tap a box to mark a holiday ahead.' : 'Tap a box: ✓ came → ✗ missed → H holiday → empty.'">Tap a box</p>
+                        <div class="routine-row" th:each="r : ${rows}">
+                            <div class="routine-task" th:text="${r.task.name}">Cook</div>
+                            <div class="routine-slots">
+                                <button type="button" class="slot slot-cycle" th:each="s : ${r.slots}"
+                                        th:with="st=${s.holiday ? 'holiday' : (s.done == null ? '' : (s.done ? 'came' : 'missed'))}"
+                                        th:attr="data-state=${st},data-future=${future},aria-label=${r.task.name} + ' ' + ${s.slot.name}">
+                                    <span class="slot-name" th:text="${s.slot.name}">Morning</span>
+                                    <span class="cycle-box" aria-hidden="true"></span>
+                                    <span class="slot-state">not saved</span>
+                                    <input type="hidden" th:name="'s' + ${s.slot.id}" th:value="${st}">
+                                </button>
+                            </div>
+                        </div>
+                        <p class="actions" style="margin-top:1rem">
+                            <button class="btn primary" type="submit">Save</button>
+                        </p>
+                    </form>
+                </details>
+            </div>
         </div>
-
-        <form class="actions activity" th:if="${day.notRecordedCount() > 0 and !dayByDayIds.contains(day.worker().id)}" th:action="@{/work/absent}" method="post">
-            <input type="hidden" name="date" th:value="${date}">
-            <input type="hidden" name="workerId" th:value="${day.worker().id}">
-            <span class="meta">Didn't work today:</span>
-            <button class="btn" name="reason" value="HOUSEHOLD_HOLIDAY" type="submit"
-                    th:text="${milk ? 'No delivery' : 'Holiday (we are away)'}">Our holiday</button>
-            <button class="btn" name="reason" value="APPROVED_LEAVE" type="submit" th:unless="${milk}">Leave (they asked)</button>
-            <button class="btn caution" name="reason" value="UNAUTHORIZED_ABSENCE" type="submit"
-                    title="Didn't come and had not asked. This can reduce pay." th:unless="${milk}">Absent (did not tell)</button>
-        </form>
-
-        <div class="activity" th:if="${!day.unscheduled().isEmpty()}">
-            <span class="badge wait" th:text="${day.unscheduledWorkLabel()}">Extra work</span>
-        </div>
-        <ul class="plain" th:if="${!day.flags().isEmpty()}">
-            <li th:each="f : ${day.flags()}" th:unless="${dayByDayIds.contains(day.worker().id) and #strings.contains(f, 'not recorded yet')}"
-                th:text="${f}">note</li>
-        </ul>
-    </section>
+        <div th:replace="~{mini-calendar :: card('/')}"></div>
     </div>
+
+
+
 </main>
 </body>
 </html>

@@ -111,6 +111,33 @@ class SignUpTest {
                 .param("days", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"));
     }
 
+    /** TEMPORARY demo sign-in (TemporaryDemoLogin): delete this test together with the filter. */
+    @Test
+    void temporaryDemoSignInOpensTheSameDemoAccountEachTime() throws Exception {
+        MockHttpSession fresh = new MockHttpSession();
+        String t = token(mockMvc.perform(get("/login").session(fresh)).andReturn());
+        // without the form token it is refused like any other sign-in
+        mockMvc.perform(post("/login").param("username", "xxx").param("password", "yyy")).andExpect(status().isForbidden());
+        // the wrong password is an ordinary failed sign-in
+        mockMvc.perform(post("/login").session(fresh).param("username", "xxx").param("password", "nope").param("_csrf", t))
+                .andExpect(redirectedUrl("/login?error"));
+        MockHttpSession demo = (MockHttpSession) mockMvc.perform(post("/login").session(fresh).param("username", "xxx")
+                .param("password", "yyy").param("_csrf", t)).andExpect(redirectedUrl("/overview")).andReturn().getRequest().getSession();
+        mockMvc.perform(get("/overview").session(demo)).andExpect(status().isOk());
+        addWorker(new Person("demo@demo.local", "", demo), "Demo Maid");
+        // a second time reuses the account and its records
+        MockHttpSession again = new MockHttpSession();
+        String t2 = token(mockMvc.perform(get("/login").session(again)).andReturn());
+        MockHttpSession demo2 = (MockHttpSession) mockMvc.perform(post("/login").session(again).param("username", "xxx")
+                .param("password", "yyy").param("_csrf", t2)).andExpect(redirectedUrl("/overview")).andReturn().getRequest().getSession();
+        mockMvc.perform(get("/staff/list").session(demo2)).andExpect(content().string(containsString("Demo Maid")));
+        // and it is not the real password of the account
+        MockHttpSession other = new MockHttpSession();
+        String t3 = token(mockMvc.perform(get("/login").session(other)).andReturn());
+        mockMvc.perform(post("/login").session(other).param("username", "demo@demo.local").param("password", "yyy").param("_csrf", t3))
+                .andExpect(redirectedUrl("/login?error"));
+    }
+
     @Test
     void visitorsAreSentToSignInAndCannotPostWithoutTheFormToken() throws Exception {
         for (String path : new String[] {"/", "/staff", "/pay", "/backup", "/calendar", "/account"}) {
@@ -165,9 +192,9 @@ class SignUpTest {
         addWorker(anna, "Annas Maid");
         addWorker(ben, "Bens Cook");
 
-        mockMvc.perform(get("/staff").session(anna.session())).andExpect(status().isOk())
+        mockMvc.perform(get("/staff/list").session(anna.session())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Annas Maid"))).andExpect(content().string(not(containsString("Bens Cook"))));
-        mockMvc.perform(get("/staff").session(ben.session())).andExpect(status().isOk())
+        mockMvc.perform(get("/staff/list").session(ben.session())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Bens Cook"))).andExpect(content().string(not(containsString("Annas Maid"))));
         mockMvc.perform(get("/calendar").param("month", "2026-04").session(ben.session())).andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Annas Maid"))));
@@ -195,7 +222,7 @@ class SignUpTest {
         MockHttpSession active = (MockHttpSession) mockMvc.perform(post("/login").session(fresh).param("username", cara.email())
                 .param("password", cara.password()).param("_csrf", t)).andExpect(status().is3xxRedirection()).andReturn()
                 .getRequest().getSession(false);
-        mockMvc.perform(get("/staff").session(active)).andExpect(status().isOk())
+        mockMvc.perform(get("/staff/list").session(active)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Sign out"))).andExpect(content().string(containsString("Cara")));
 
         Person me = new Person(cara.email(), cara.password(), active);
@@ -240,14 +267,14 @@ class SignUpTest {
         mockMvc.perform(multipart("/backup/restore").file(new MockMultipartFile("file", "b.db", "application/octet-stream", fayBackup))
                         .session(fay.session()).param("_csrf", token(fay)))
                 .andExpect(flash().attribute("ok", containsString("restored")));
-        mockMvc.perform(get("/staff").session(fay.session())).andExpect(content().string(containsString("Fays Maid")))
+        mockMvc.perform(get("/staff/list").session(fay.session())).andExpect(content().string(containsString("Fays Maid")))
                 .andExpect(content().string(not(containsString("<div class=\"name\">Fays Extra")))); // the page may still show the old "added" notice
-        mockMvc.perform(get("/staff").session(gus.session())).andExpect(content().string(containsString("Guss Driver")));
+        mockMvc.perform(get("/staff/list").session(gus.session())).andExpect(content().string(containsString("Guss Driver")));
 
         mockMvc.perform(multipart("/backup/restore").file(new MockMultipartFile("file", "x.db", "application/octet-stream", "junk".getBytes()))
                         .session(gus.session()).param("_csrf", token(gus)))
                 .andExpect(flash().attribute("error", containsString("not a Home Expense Manager backup")));
-        mockMvc.perform(get("/staff").session(gus.session())).andExpect(content().string(containsString("Guss Driver")));
+        mockMvc.perform(get("/staff/list").session(gus.session())).andExpect(content().string(containsString("Guss Driver")));
     }
 
     @Test
@@ -310,7 +337,7 @@ class SignUpTest {
                         .param("password", "Fresh-Pass-77!").param("confirm", "Fresh-Pass-77!"))
                 .andExpect(redirectedUrl("/")).andReturn();
         MockHttpSession active = (MockHttpSession) done.getRequest().getSession(false);
-        mockMvc.perform(get("/staff").session(active)).andExpect(status().isOk());
+        mockMvc.perform(get("/staff/list").session(active)).andExpect(status().isOk());
 
         // the link works only once
         mockMvc.perform(post("/reset").session(s).with(from("10.5.0.5")).param("_csrf", t).param("token", token)

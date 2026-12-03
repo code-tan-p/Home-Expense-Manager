@@ -206,11 +206,22 @@ main { padding: 1.75rem 2rem 4rem; min-width: 0; }
 .theme-switch button[aria-checked="true"] { background: var(--sidebar-active-bg); color: var(--sidebar-active-ink); }
 .theme-switch button:focus-visible { outline: 2px solid var(--tertiary); outline-offset: 1px; }
 
+/* The same switch at the top right of the page, in the page's own colours. */
+.theme-top { position: absolute; top: .8rem; right: 1.5rem; z-index: 20; }
+.theme-top .theme-switch { background: var(--card); border-color: var(--line); box-shadow: var(--shadow-soft); }
+.theme-top .theme-switch button { color: var(--muted); min-height: 2.2rem; }
+.theme-top .theme-switch button:hover { color: var(--primary); }
+.theme-top .theme-switch button[aria-checked="true"] { background: var(--brand-fill); color: var(--on-fill); }
+.theme-top .theme-switch button:focus-visible { outline-color: var(--secondary); }
+@media (max-width: 60rem) {
+    .theme-top { position: static; display: flex; justify-content: flex-end; padding: .6rem .85rem 0; }
+}
+
 /* Narrow menu on computers: icons only, labels hidden but still read out. */
 @media (min-width: 60.0625rem) {
     :root.sb-collapsed { --sb-w: 4.9rem; }
     :root.sb-collapsed .sidebar { padding-inline: .7rem; }
-    :root.sb-collapsed .sb-label, :root.sb-collapsed .ts-label {
+    :root.sb-collapsed .sb-label {
         position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;
     }
     :root.sb-collapsed .sb-head { flex-direction: column; gap: .5rem; }
@@ -218,9 +229,13 @@ main { padding: 1.75rem 2rem 4rem; min-width: 0; }
     :root.sb-collapsed .nav-link { justify-content: center; padding-inline: 0; }
     :root.sb-collapsed .nav-link.active::before { left: -.7rem; }
     :root.sb-collapsed .side-nav { gap: .35rem; }
-    :root.sb-collapsed .theme-switch { grid-template-columns: 1fr; }
     :root.sb-collapsed .user-card { justify-content: center; padding: .4rem; }
     :root.sb-collapsed .btn.signout { padding-inline: 0; }
+    :root.sb-collapsed .sb-foot .theme-switch { grid-template-columns: 1fr; width: 100%; }
+    :root.sb-collapsed .sb-foot .theme-switch .ts-label {
+        position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;
+    }
+    :root.sb-collapsed .sb-foot .theme-switch button { min-height: 2.4rem; padding: .25rem 0; }
 }
 .sb-collapse .ico { transition: transform .28s var(--ease); }
 
@@ -335,6 +350,15 @@ input[type=number], input[type=month], select {
     width: 100%; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: var(--radius-sm);
     font: inherit; background: var(--input-bg); color: var(--primary); min-height: 2.6rem;
     transition: border-color .2s ease, box-shadow .2s ease, background-color .3s ease;
+}
+/* One drop-down look in every browser and in the program's own window (the built-in arrow differs a lot). */
+select {
+    appearance: none; -webkit-appearance: none; padding-right: 2.2rem; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236d6a60' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right .7rem center; background-size: 1rem;
+}
+:root[data-theme="dark"] select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9a799' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 input:hover, select:hover { border-color: var(--secondary); }
 input:focus, select:focus { outline: 2px solid var(--secondary); outline-offset: 1px; }
@@ -571,6 +595,9 @@ main.swapped *, main.swapped { animation: none !important; }
 tr[hidden] { display: none !important; }
 .dash-empty .btn { margin-top: .5rem; }
 
+/* In the installed program's own window printing is not available; the PDF downloads do the same job. */
+.is-desktop .js-print { display: none; }
+
 /* ------------------------------------------------------------------ print */
 @media print {
     .appshell, .noprint, .flash { display: none !important; }
@@ -580,3 +607,251 @@ tr[hidden] { display: none !important; }
     .card { box-shadow: none; border: 0; padding: 0; animation: none; }
     .card:hover { transform: none; }
 }
+
+/* ------------------------------------------------------------------ staff landing cards and pay sheet */
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.25rem; margin-top: 1rem; }
+.choice-card {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; text-align: center;
+    min-height: 13rem; padding: 2rem 1.25rem; text-decoration: none; color: var(--primary);
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-soft);
+    transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s ease;
+}
+.choice-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); border-color: var(--secondary); }
+.choice-card:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
+.choice-card .ico { width: 3rem; height: 3rem; }
+.choice-title { font-size: 1.5rem; font-weight: 700; }
+.choice-text { color: var(--muted); }
+
+.sheet { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.sheet th, .sheet td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: middle; }
+.sheet thead th { background: var(--soft-bg); position: sticky; top: 0; white-space: nowrap; }
+.sheet tbody th.sheet-day { font-weight: 600; white-space: nowrap; background: var(--soft-bg); }
+.sheet .sheet-cell { font-weight: 600; white-space: nowrap; }
+.sheet tr.future { opacity: .55; }
+.sheet tbody tr:hover td { background: var(--soft-bg); }
+.sheet tfoot th, .sheet tfoot td { background: var(--soft-bg); font-weight: 700; }
+/* Keep the room for the arrow (the general select rule has it) and make every drop-down the same width. */
+.sheet select { width: auto; min-width: 4.8rem; min-height: 2.2rem; padding: .2rem 1.8rem .2rem .5rem; background-position: right .55rem center; }
+.task-table th, .task-table td { white-space: nowrap; }
+.task-grid input[data-new-task] { width: min(100%, 20rem); }
+/* A staff card with its details open needs the whole row for the tasks table. */
+.person-card:has(details[open]) { grid-column: 1 / -1; }
+.sheet select.changed { border-color: var(--secondary); box-shadow: 0 0 0 2px var(--secondary); }
+.sheet td.unplanned { background: var(--soft-bg); }
+.sheet .sheet-day .btn.tiny { margin-left: .4rem; min-height: 1.8rem; padding: .1rem .5rem; font-size: .8rem; }
+
+.task-grid [hidden] { display: none !important; }
+
+/* Tasks in the simple view, and the detailed table in a window of its own. */
+.task-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1.25rem; margin-bottom: .5rem; }
+@media (max-width: 40rem) { .task-chips { grid-template-columns: 1fr; } }
+.task-chip { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; min-width: 0; }
+.task-chip .days { display: inline-flex; }
+.task-chip select.chip-times { width: auto; min-width: 4.4rem; min-height: 2.2rem; padding: .2rem 1.8rem .2rem .5rem; background-position: right .5rem center; }
+.detail-dialog {
+    border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem 1.4rem; width: min(64rem, 94vw);
+    max-height: 90vh; overflow: auto; background: var(--card); color: var(--primary); box-shadow: var(--shadow-lift);
+}
+.detail-dialog[open] { animation: rise .25s var(--ease); }
+.detail-dialog::backdrop { background: rgba(15, 19, 16, .5); }
+.detail-dialog h2 { margin-top: 0; }
+
+/* Date and month pickers in the program's colours (the pop-up calendar follows light and dark). Same size as before. */
+input[type=date], input[type=month] { color-scheme: light; accent-color: var(--brand-fill); }
+:root[data-theme="dark"] input[type=date], :root[data-theme="dark"] input[type=month] { color-scheme: dark; }
+input[type=date]::-webkit-calendar-picker-indicator, input[type=month]::-webkit-calendar-picker-indicator {
+    cursor: pointer; opacity: .7; padding: .2rem; margin-left: .25rem; border-radius: 8px;
+    transition: opacity .2s ease, background-color .2s ease, transform .2s var(--ease);
+}
+input[type=date]::-webkit-calendar-picker-indicator:hover, input[type=month]::-webkit-calendar-picker-indicator:hover {
+    opacity: 1; background-color: var(--soft-bg); transform: scale(1.08);
+}
+input[type=date]::-webkit-datetime-edit-fields-wrapper, input[type=month]::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+input[type=date]::-webkit-datetime-edit-day-field:focus, input[type=date]::-webkit-datetime-edit-month-field:focus,
+input[type=date]::-webkit-datetime-edit-year-field:focus, input[type=month]::-webkit-datetime-edit-month-field:focus,
+input[type=month]::-webkit-datetime-edit-year-field:focus {
+    background: var(--brand-fill); color: var(--on-fill); border-radius: 5px; outline: none;
+}
+
+/* ------------------------------------------------------------------ the page of one worker */
+.worker-layout { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.25rem; align-items: start; }
+.worker-main > .card, .worker-side > .card { margin-bottom: 1rem; }
+/* The whole side column stays in view while scrolling, so its cards move together and never slide over each other. */
+.worker-side { position: sticky; top: 1rem; align-self: start; }
+@media (max-width: 62rem) { .worker-layout { grid-template-columns: 1fr; } .worker-side { order: -1; position: static; } }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .6rem 1.25rem; margin: 1rem 0 0; }
+.facts dt { font-size: .8rem; color: var(--muted); font-weight: 600; }
+.facts dd { margin: 0; font-weight: 600; }
+
+.routine-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: .75rem 1rem; align-items: start; padding: .85rem 0; border-top: 1px solid var(--line); }
+.routine-task { font-weight: 700; font-size: 1.05rem; padding-top: .35rem; }
+.routine-slots { display: flex; flex-wrap: wrap; gap: .6rem; }
+.slot {
+    display: flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 5.6rem; margin: 0; padding: .55rem .8rem;
+    border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--input-bg); cursor: pointer;
+    transition: border-color .2s ease, background-color .2s ease, transform .2s var(--ease);
+}
+.slot:hover { border-color: var(--secondary); transform: translateY(-1px); }
+.slot-name { font-weight: 700; }
+.slot input[type=checkbox] { width: 1.5rem; height: 1.5rem; margin: 0; }
+.slot-state { font-size: .75rem; font-weight: 600; }
+.slot-state.yes { color: var(--brand-fill); }
+.slot-state.no { color: var(--warn-ink); }
+.slot-state.none { color: var(--muted); }
+@media (max-width: 40rem) { .routine-row { grid-template-columns: 1fr; } }
+
+.edit-task { padding: .85rem 0; border-top: 1px solid var(--line); margin-top: .85rem; }
+.edit-slot { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .5rem; }
+.edit-slot form { margin: 0; }
+.edit-task > form.actions { margin-top: .6rem; }
+
+.mini-cal { padding: .9rem 1rem; }
+/* Page title on the left, the small calendar card on the top right. */
+.page-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; }
+.page-top > .mini-cal { flex: 0 0 17rem; width: 17rem; margin: 0; }
+@media (max-width: 40rem) { .page-top { flex-direction: column; align-items: stretch; } .page-top > .mini-cal { flex: none; width: 100%; } .page-top > div:first-child { width: 100%; } }
+.mini-cal-head { display: flex; align-items: center; justify-content: space-between; gap: .4rem; margin-bottom: .6rem; }
+.mini-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+.mini-dow { font-size: .7rem; font-weight: 700; color: var(--muted); padding-bottom: .15rem; }
+.mini-day {
+    position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 10px; font-size: .85rem; font-weight: 600;
+    color: var(--primary); text-decoration: none; transition: background-color .15s ease, color .15s ease, transform .15s var(--ease);
+}
+a.mini-day:hover { background: var(--soft-bg); transform: scale(1.08); }
+.mini-day.later { color: var(--muted); }
+.mini-day.today { box-shadow: inset 0 0 0 2px var(--secondary); }
+.mini-day.selected { background: var(--brand-fill); color: var(--on-fill); }
+.mini-day.has-saved::after { content: ""; position: absolute; bottom: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--secondary); }
+.mini-day.selected.has-saved::after { background: var(--on-fill); }
+.mini-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--secondary); margin-right: .3rem; }
+
+.timing-list { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .4rem; }
+.timing-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .3rem .25rem .8rem; border-radius: 999px; background: var(--brand-fill); color: var(--on-fill); font-weight: 600; }
+.timing-chip .btn.tiny { min-height: 1.7rem; padding: 0 .55rem; border-radius: 999px; }
+[data-timing-input], .edit-task input.small { width: 15rem; max-width: 100%; }
+
+.staff-head { padding-top: 3.25rem; align-items: flex-end; justify-content: space-between; }
+.staff-head h1 { font-size: 3.2rem; }
+.staff-head .btn { font-size: .9rem; }
+/* Staff cards: equal columns on a wide window, one card under another on a narrow one. Never scrolls sideways. */
+.staff-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); gap: 1.5rem; padding: 1.5rem 0 .75rem; }
+.staff-strip > .person-card { min-width: 0; padding: 1.75rem; margin: 0; text-decoration: none; color: inherit; }
+.staff-strip .person > div:last-child { min-width: 0; }
+.staff-strip .name, .staff-strip .meta { overflow-wrap: anywhere; }
+@media (max-width: 62rem) { .staff-strip { grid-template-columns: 1fr; gap: 1rem; } }
+.staff-strip .person { gap: 1.25rem; }
+.staff-strip .avatar { width: 5rem; height: 5rem; font-size: 2.1rem; flex: none; }
+.staff-strip .name { font-size: 1.5rem; }
+.staff-strip .meta { font-size: 1rem; margin-top: .4rem; }
+.staff-strip .badge { margin-top: 1rem; font-size: .9rem; }
+@media (max-width: 40rem) { .staff-strip > .person-card { padding: 1.1rem 1.25rem; } .staff-strip .avatar { width: 3.5rem; height: 3.5rem; font-size: 1.5rem; } .staff-strip .name { font-size: 1.25rem; } .staff-head { padding-top: 1.5rem; } .staff-head h1 { font-size: 2.2rem; } }
+.edit-details[open] { flex-basis: 100%; order: 3; }
+.not-joined { color: #e5484d; font-size: 1.25rem; font-weight: 600; margin: 0 0 1rem; }
+
+/* One card per row, beside the calendar (Overview and Attendance). */
+.page-top > div:first-child { flex: 1; min-width: 0; }
+.card-stack { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 1.25rem; }
+.card-stack > * { margin: 0; }
+
+/* The picked day on the Overview: shown, not editable. */
+.day-view { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--line); }
+.day-view h3, .month-head { font-size: .95rem; margin: 0 0 .6rem; }
+.month-head { margin-top: 1.1rem; padding-top: .9rem; border-top: 1px solid var(--line); }
+.day-note { margin: 0; padding: .7rem .9rem; border-radius: 10px; background: var(--sidebar-hover, rgba(127,127,127,.08)); color: var(--muted); }
+.slot.readonly { cursor: default; user-select: none; pointer-events: none; opacity: .95; }
+.slot.readonly .mark { font-size: 1.2rem; font-weight: 700; line-height: 1; }
+.slot.readonly.yes .mark { color: var(--primary); }
+.slot.readonly.no .mark { color: #e5484d; }
+.slot.readonly.none .mark { color: var(--muted); }
+
+/* Overview: Day / Month switch above the calendar */
+.overview-side { flex: 0 0 17rem; width: 17rem; display: flex; flex-direction: column; gap: .75rem; }
+.overview-side > .mini-cal, .overview-side > .month-picker { margin: 0; width: 100%; }
+@media (max-width: 40rem) { .overview-side { flex: none; width: 100%; } }
+.view-switch { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem; padding: .2rem; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+.view-switch a { text-align: center; padding: .45rem 0; border-radius: 9px; font-weight: 600; font-size: .9rem; color: var(--muted); text-decoration: none; }
+.view-switch a.on { background: var(--brand-fill); color: var(--on-fill); }
+.month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.month-cell { text-align: center; padding: .6rem 0; border-radius: 10px; font-weight: 600; text-decoration: none; color: inherit; border: 1px solid var(--line); }
+.month-cell:hover { border-color: var(--primary); }
+.month-cell.today { border-color: var(--primary); }
+.month-cell.selected { background: var(--brand-fill); color: var(--on-fill); border-color: transparent; }
+.month-cell.later { opacity: .45; }
+
+/* Overview month cards */
+.month-task { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--line); }
+.month-task-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.month-bar { height: .5rem; border-radius: 99px; background: rgba(229, 72, 77, .35); margin: .55rem 0 .7rem; overflow: hidden; }
+.month-bar > span { display: block; height: 100%; background: var(--primary); border-radius: 99px; }
+.month-slots { display: flex; flex-wrap: wrap; gap: .5rem; }
+.month-slot { display: flex; flex-direction: column; align-items: center; min-width: 5.5rem; padding: .5rem .7rem; border-radius: 10px; border: 1px solid var(--line); }
+.month-slot .slot-name { font-weight: 600; font-size: .85rem; }
+.month-slot-num { font-size: 1.05rem; }
+.month-slot-num b { color: var(--primary); }
+.month-slot-miss { font-size: .75rem; color: #e5484d; }
+
+/* Worker page: one column, task details card and its edit pop-up */
+.worker-layout.single { grid-template-columns: minmax(0, 1fr); }
+.task-list { display: grid; gap: .6rem; margin-top: 1rem; }
+.task-item { display: grid; grid-template-columns: minmax(8rem, 12rem) auto 1fr; align-items: center; gap: .4rem 1rem; padding: .75rem .9rem; border: 1px solid var(--line); border-radius: 12px; }
+.task-item .task-name { font-size: 1.05rem; }
+.task-timings { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
+.timing-chip { padding: .25rem .7rem; border-radius: 99px; font-size: .85rem; font-weight: 600; background: var(--brand-fill); color: var(--on-fill); }
+@media (max-width: 40rem) { .task-item { grid-template-columns: 1fr auto; } .task-timings { grid-column: 1 / -1; justify-content: flex-start; } }
+.task-dialog { width: min(46rem, 92vw); max-height: 85vh; padding: 1.25rem 1.4rem; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink, inherit); box-shadow: var(--shadow-soft, 0 10px 40px rgba(0,0,0,.4)); }
+.task-dialog::backdrop { background: rgba(0, 0, 0, .55); }
+.task-dialog .edit-task { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.month-card-head { align-items: flex-start; }
+.month-flags { display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; }
+.month-flag { font-size: .8rem; font-weight: 600; padding: .2rem .6rem; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.report-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .9rem; margin-top: .75rem; }
+.report-form select { min-width: 9rem; }
+.report-buttons { display: flex; gap: .5rem; flex-wrap: wrap; }
+.report-notice { margin: .5rem 0 0; }
+.flash.notice.report-notice { color: #f5a524 !important; border: 1px solid rgba(245, 165, 36, .45); background: rgba(245, 165, 36, .1) !important; font-weight: 600; padding: .65rem .9rem; border-radius: 10px; }
+.report-card .report-form { margin-top: 1rem; }
+.removed-actions { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--line); }
+.removed-block { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.removed-block > .card-stack { margin-top: 1rem; }
+.removed-block > .card-stack[hidden] { display: none; }
+.task-days-form { margin: .4rem 0 .6rem; }
+#removedList[hidden] { display: none; }
+
+/* Holiday: neither came nor missed */
+.slot.readonly.holiday .mark { color: #3e9cf0; }
+.month-slot-off { font-size: .75rem; color: #3e9cf0; }
+.holiday-note { color: #3e9cf0; border: 1px solid rgba(62, 156, 240, .4); background: rgba(62, 156, 240, .1); font-weight: 600; }
+.holiday-form { margin-top: .6rem; }
+
+/* Four-state timing box on Attendance: empty → ✓ came → ✗ missed → H holiday → empty */
+.slot-cycle { font: inherit; color: var(--primary); }
+.cycle-help { margin: 0 0 .25rem; }
+.cycle-box {
+    display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 7px;
+    border: 2px solid var(--line); background: var(--card); font-weight: 800; font-size: 1.05rem; line-height: 1;
+}
+.slot-cycle[data-state="came"] .cycle-box { background: var(--brand-fill); border-color: var(--brand-fill); color: var(--on-fill); }
+.slot-cycle[data-state="came"] .cycle-box::before { content: "✓"; }
+.slot-cycle[data-state="missed"] .cycle-box { background: #e5484d; border-color: #e5484d; color: #fff; }
+.slot-cycle[data-state="missed"] .cycle-box::before { content: "✗"; }
+.slot-cycle[data-state="holiday"] .cycle-box { background: #3e9cf0; border-color: #3e9cf0; color: #fff; }
+.slot-cycle[data-state="holiday"] .cycle-box::before { content: "H"; }
+.slot-cycle[data-state="came"] .slot-state { color: var(--brand-fill); }
+.slot-cycle[data-state="missed"] .slot-state { color: #e5484d; }
+.slot-cycle[data-state="holiday"] .slot-state { color: #3e9cf0; }
+.slot-cycle[data-state=""] .slot-state { color: var(--muted); }
+
+/* "How to use" button above the colour switch, and its dialog. */
+.tutorial-btn {
+    display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%;
+    background: transparent; border: 1px solid var(--sidebar-line); color: var(--sidebar-ink);
+}
+.tutorial-btn:hover { background: var(--sidebar-active-bg); color: var(--sidebar-active-ink); }
+.tutorial-btn .ico { width: 1.1rem; height: 1.1rem; }
+@media (min-width: 60.0625rem) { :root.sb-collapsed .tutorial-btn { padding-inline: 0; } }
+.tutorial-dialog { max-width: 34rem; color: var(--primary); }
+.tutorial-steps { margin: 0 0 1rem; padding-left: 1.2rem; display: grid; gap: .75rem; line-height: 1.5; }
+.tut-mark { display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 5px; color: #fff; font-weight: 800; font-size: .8rem; vertical-align: middle; }
+.tut-mark.came { background: var(--brand-fill); color: var(--on-fill); }
+.tut-mark.missed { background: #e5484d; }
+.tut-mark.holiday { background: #3e9cf0; }

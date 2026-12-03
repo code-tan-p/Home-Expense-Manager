@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Tasks and days. Simple view: tick the tasks (each once or twice a day) and tick the days. "More detailed task selection"
+  opens a window with the Monday to Sunday table, where every task on every day can be set on its own. The table is what
+  is saved; the simple view fills it in. A task can be removed with its × (from this person only).
+  days: the weekdays. tp: a TaskPlan. jobSelect: the id of the Job drop-down to follow (Add staff), or '' for none.
+-->
+<div th:fragment="grid(days, tp, jobSelect)" class="task-grid" th:attr="data-job-select=${jobSelect}">
+    <label>Tasks</label>
+    <p class="meta" style="margin:0 0 .5rem" data-no-tasks hidden>No tasks yet. Add your own below.</p>
+    <div class="task-chips">
+        <span class="task-chip" th:each="c, st : ${tp.columns}" th:attr="data-column=${st.index}, data-default=${tp.defaults.contains(c)}">
+            <span class="days"><label>
+                <input type="checkbox" data-task-check th:checked="${tp.tasks.contains(c)}">
+                <span th:text="${c}">Cook</span>
+            </label></span>
+            <span class="meta">Set all:</span>
+            <select class="chip-times" data-task-times th:attr="aria-label=${c} + ', times a day'">
+                <option value="" th:selected="${tp.times.get(c) == null}">–</option>
+                <option th:each="n : ${#numbers.sequence(1, 10)}" th:value="${n}" th:text="${n} + '×'"
+                        th:selected="${tp.times.get(c) != null and n == tp.times.get(c)}">1×</option>
+                <option th:if="${tp.times.get(c) != null and tp.times.get(c) > 10}" th:value="${tp.times.get(c)}"
+                        th:text="${tp.times.get(c)} + '×'" selected>11×</option>
+            </select>
+            <button class="btn tiny" type="button" data-remove-task th:attr="aria-label='Remove ' + ${c}">× Remove</button>
+        </span>
+    </div>
+    <div class="actions noprint" style="margin:.25rem 0 1rem">
+        <input class="small" type="text" maxlength="100" data-new-task placeholder="A task, e.g. Watering plants"
+               aria-label="Name of your own task">
+        <button class="btn" type="button" data-add-task>+ Add your own task</button>
+    </div>
+
+    <label>Days</label>
+    <span class="days">
+        <label th:each="d : ${days}">
+            <input type="checkbox" data-day-check th:value="${d.name()}" th:checked="${tp.days.contains(d.name())}">
+            <span th:text="${#strings.capitalize(#strings.toLowerCase(#strings.substring(d.name(), 0, 3)))}">Mon</span>
+        </label>
+    </span>
+    <p class="meta" style="margin:.5rem 0 0">Each ticked task is done on each ticked day, as many times a day as chosen.</p>
+    <p class="actions noprint" style="margin:.75rem 0 1rem">
+        <button class="btn" type="button" data-open-detail>More detailed task selection</button>
+    </p>
+    <p class="flash error" role="alert" data-grid-error hidden></p>
+    <p class="meta" data-custom-note hidden>You chose the tasks day by day. If you change the tasks, times or days above, they replace that choice.</p>
+
+    <dialog class="detail-dialog" data-detail-dialog aria-label="Tasks for each day">
+        <h2>Tasks for each day</h2>
+        <p class="meta">Pick how many times a day each task is done on each day. “–” means not that day.
+            To give a task the same number of times on every day, use <strong>Set all</strong> next to it on the page.</p>
+        <div class="tablewrap">
+            <table class="sheet task-table">
+                <thead>
+                <tr>
+                    <th scope="col">Day</th>
+                    <th scope="col" th:each="c, st : ${tp.columns}" th:attr="data-column=${st.index}, data-default=${tp.defaults.contains(c)}">
+                        <span th:text="${c}">Cook</span><input type="hidden" name="taskNames" th:value="${c}" th:attr="data-name=${c}"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="d : ${days}" th:attr="data-day=${d.name()}">
+                    <th scope="row" th:text="${#strings.capitalize(#strings.toLowerCase(d.name()))}">Monday</th>
+                    <td th:each="c, st : ${tp.columns}" th:attr="data-column=${st.index}, data-default=${tp.defaults.contains(c)}">
+                        <select th:name="'times_' + ${d.name()} + '_' + ${st.index}"
+                                th:attr="aria-label=${#strings.capitalize(#strings.toLowerCase(d.name()))} + ': ' + ${c} + ', times a day'">
+                            <option value="">–</option>
+                            <option th:each="n : ${#numbers.sequence(1, 10)}" th:value="${n}" th:text="${n} + '×'"
+                                    th:selected="${tp.plan.get(d.name() + '|' + c) == n}">1×</option>
+                            <option th:if="${tp.plan.get(d.name() + '|' + c) != null and tp.plan.get(d.name() + '|' + c) > 10}"
+                                    th:value="${tp.plan.get(d.name() + '|' + c)}" th:text="${tp.plan.get(d.name() + '|' + c)} + '×'" selected>3×</option>
+                        </select>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="actions" style="justify-content:flex-end; margin-top:1rem">
+            <button class="btn primary" type="button" data-close-detail>Done</button>
+        </p>
+    </dialog>
+</div>
+</body>
+</html>

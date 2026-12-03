@@ -36,6 +36,14 @@ public class CatalogService {
         return task;
     }
 
+    /** The active task with this name, or a new one when there is none yet. */
+    public Task findOrAddTask(String name) {
+        String trimmed = WorkerService.requireText(name, "Enter a name for the task.", 100);
+        return taskRepository.findByNameIgnoreCase(trimmed)
+                .filter(Task::isActive)
+                .orElseGet(() -> addTask(trimmed));
+    }
+
     public Shift addShift(String name, LocalTime defaultStart, LocalTime defaultEnd) {
         String trimmed = WorkerService.requireText(name, "Enter a name for the shift.", 50);
         if (shiftRepository.findByNameIgnoreCase(trimmed).isPresent()) {

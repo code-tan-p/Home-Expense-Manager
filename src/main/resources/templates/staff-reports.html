@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Reports')}"></head>
+<body>
+<header th:replace="~{fragments :: header('reports')}"></header>
+<main>
+    <h1>Reports</h1>
+    <p class="sub">A month of attendance for anyone, including staff who were removed.</p>
+
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card empty" th:if="${rows.isEmpty()}">
+        <p>Nobody has been added yet.</p>
+        <a class="btn primary" th:href="@{/staff/add}">Add staff</a>
+    </section>
+
+    <div class="card-stack">
+        <section class="card person-card report-card" th:each="r : ${rows}" th:if="${r.active()}" th:id="'r-' + ${r.worker().id}"
+                 th:with="mine=${noteFor != null and noteFor == r.worker().id}">
+            <div class="row">
+                <div class="person">
+                    <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(r.worker().name, 0, 1))}">A</div>
+                    <div>
+                        <div class="name" th:text="${r.worker().name}">Anita</div>
+                        <div class="meta" th:text="${r.worker().workerType.name}">Maid</div>
+                    </div>
+                </div>
+                <div class="month-flags">
+                    <span class="badge done" th:if="${r.active()}">Working</span>
+                    <span class="badge stopped" th:unless="${r.active()}">Removed</span>
+                    <span class="meta" th:if="${r.started() != null}"
+                          th:text="'Started ' + ${#temporals.format(r.started(), 'd MMM yyyy')}
+                                   + (${!r.active() and r.lastDay() != null} ? ' · last day ' + ${#temporals.format(r.lastDay(), 'd MMM yyyy')} : '')">Started 1 Nov 2026</span>
+                </div>
+            </div>
+
+            <p class="flash notice report-notice" role="status" th:if="${mine and note != null}" th:text="${note}">Nothing to report.</p>
+            <form class="report-form" th:action="@{/staff/{id}/attendance.xlsx(id=${r.worker().id})}" method="get">
+                <div><label th:for="'m' + ${r.worker().id}">Month</label>
+                    <select th:id="'m' + ${r.worker().id}" name="m">
+                        <option th:each="n : ${#numbers.sequence(1, 12)}" th:value="${n}"
+                                th:selected="${mine and noteMonth != null ? n == noteMonth : n == thisMonth}"
+                                th:text="${T(java.time.Month).of(n).getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).ENGLISH)}">January</option>
+                    </select></div>
+                <div><label th:for="'y' + ${r.worker().id}">Year</label>
+                    <select th:id="'y' + ${r.worker().id}" name="y">
+                        <option th:each="yr : ${reportYears}" th:value="${yr}"
+                                th:selected="${mine and noteYear != null ? yr == noteYear : yr == thisYear}" th:text="${yr}">2026</option>
+                    </select></div>
+                <div class="report-buttons">
+                    <button class="btn" type="submit" th:formaction="@{/staff/{id}/attendance.xlsx(id=${r.worker().id})}">Download Excel</button>
+                    <button class="btn" type="submit" th:formaction="@{/staff/{id}/attendance.pdf(id=${r.worker().id})}">Download PDF</button>
+                </div>
+            </form>
+
+            <div class="actions removed-actions" th:unless="${r.active()}">
+                <form th:action="@{/staff/{id}/restart(id=${r.worker().id})}" method="post"
+                      th:attr="data-confirm='Bring ' + ${r.worker().name} + ' back? They start working again from today.'">
+                    <input type="hidden" name="returnTo" value="reports">
+                    <button class="btn primary tiny" type="submit">Bring back</button>
+                </form>
+            </div>
+        </section>
+    </div>
+    <p class="meta" th:if="${!rows.isEmpty() and activeCount == 0}">No one is working right now.</p>
+
+    <div class="removed-block" th:if="${removedCount > 0}">
+        <button class="btn" type="button" id="toggleRemoved" aria-controls="removedList"
+                th:attr="aria-expanded=${noteForRemoved} ? 'true' : 'false'"
+                th:text="${noteForRemoved} ? 'Hide removed staff' : 'Show removed staff (' + ${removedCount} + ')'">Show removed staff (2)</button>
+        <div class="card-stack" id="removedList" th:attr="hidden=${noteForRemoved} ? null : 'hidden'">
+            <section class="card person-card report-card" th:each="r : ${rows}" th:if="${!r.active()}" th:id="'r-' + ${r.worker().id}"
+                     th:with="mine=${noteFor != null and noteFor == r.worker().id}">
+                <div class="row">
+                    <div class="person">
+                        <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(r.worker().name, 0, 1))}">A</div>
+                        <div>
+                            <div class="name" th:text="${r.worker().name}">Anita</div>
+                            <div class="meta" th:text="${r.worker().workerType.name}">Maid</div>
+                        </div>
+                    </div>
+                    <div class="month-flags">
+                        <span class="badge done" th:if="${r.active()}">Working</span>
+                        <span class="badge stopped" th:unless="${r.active()}">Removed</span>
+                        <span class="meta" th:if="${r.started() != null}"
+                              th:text="'Started ' + ${#temporals.format(r.started(), 'd MMM yyyy')}
+                                       + (${!r.active() and r.lastDay() != null} ? ' · last day ' + ${#temporals.format(r.lastDay(), 'd MMM yyyy')} : '')">Started 1 Nov 2026</span>
+                    </div>
+                </div>
+
+                <p class="flash notice report-notice" role="status" th:if="${mine and note != null}" th:text="${note}">Nothing to report.</p>
+                <form class="report-form" th:action="@{/staff/{id}/attendance.xlsx(id=${r.worker().id})}" method="get">
+                    <div><label th:for="'m' + ${r.worker().id}">Month</label>
+                        <select th:id="'m' + ${r.worker().id}" name="m">
+                            <option th:each="n : ${#numbers.sequence(1, 12)}" th:value="${n}"
+                                    th:selected="${mine and noteMonth != null ? n == noteMonth : n == thisMonth}"
+                                    th:text="${T(java.time.Month).of(n).getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).ENGLISH)}">January</option>
+                        </select></div>
+                    <div><label th:for="'y' + ${r.worker().id}">Year</label>
+                        <select th:id="'y' + ${r.worker().id}" name="y">
+                            <option th:each="yr : ${reportYears}" th:value="${yr}"
+                                    th:selected="${mine and noteYear != null ? yr == noteYear : yr == thisYear}" th:text="${yr}">2026</option>
+                        </select></div>
+                    <div class="report-buttons">
+                        <button class="btn" type="submit" th:formaction="@{/staff/{id}/attendance.xlsx(id=${r.worker().id})}">Download Excel</button>
+                        <button class="btn" type="submit" th:formaction="@{/staff/{id}/attendance.pdf(id=${r.worker().id})}">Download PDF</button>
+                    </div>
+                </form>
+
+                <div class="actions removed-actions" th:unless="${r.active()}">
+                    <form th:action="@{/staff/{id}/restart(id=${r.worker().id})}" method="post"
+                          th:attr="data-confirm='Bring ' + ${r.worker().name} + ' back? They start working again from today.'">
+                        <input type="hidden" name="returnTo" value="reports">
+                        <button class="btn primary tiny" type="submit">Bring back</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var button = document.getElementById('toggleRemoved');
+            var list = document.getElementById('removedList');
+            if (!button || !list) { return; }
+            var count = list.querySelectorAll('.report-card').length;
+            button.addEventListener('click', function () {
+                list.hidden = !list.hidden;
+                button.setAttribute('aria-expanded', String(!list.hidden));
+                button.textContent = list.hidden ? 'Show removed staff (' + count + ')' : 'Hide removed staff';
+            });
+        })();
+        // The "nothing to download" note belongs to the month just tried: drop it from the address, hide it on a new pick.
+        (function () {
+            var note = document.querySelector('.report-notice');
+            if (!note) { return; }
+            try {
+                var url = new URL(window.location.href);
+                ['reportNote', 'rid', 'm', 'y'].forEach(function (k) { url.searchParams.delete(k); });
+                history.replaceState(null, '', url.pathname + url.search + url.hash);
+            } catch (e) { /* the note still shows */ }
+            note.closest('.report-card').querySelectorAll('select').forEach(function (sel) {
+                sel.addEventListener('change', function () { note.hidden = true; });
+            });
+        })();
+    </script>
+</main>
+</body>
+</html>

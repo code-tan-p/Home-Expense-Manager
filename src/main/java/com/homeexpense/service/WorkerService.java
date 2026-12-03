@@ -106,6 +106,42 @@ public class WorkerService {
         return saved;
     }
 
+    /**
+     * Gives the worker a different job (for example Cook instead of Maid). Only the label changes: pay, schedules and
+     * every record stay as they are. The old and new job are kept in the audit history.
+     */
+    /** Moves the first day of the worker's earliest employment. */
+    public LocalDate changeStartDate(Long workerId, LocalDate newStart) {
+        getWorker(workerId);
+        if (newStart == null || newStart.isAfter(LocalDate.now(clock))) {
+            throw new BusinessRuleException("Choose a start date that is today or earlier.");
+        }
+        EmploymentPeriod first = employmentPeriodRepository.findByWorkerIdOrderByStartDateAsc(workerId).stream().findFirst()
+                .orElseThrow(() -> new BusinessRuleException("This person has no start date."));
+        if (first.getEndDate() != null && newStart.isAfter(first.getEndDate())) {
+            throw new BusinessRuleException("The start date cannot be after the last working day.");
+        }
+        LocalDate old = first.getStartDate();
+        first.changeStart(newStart);
+        employmentPeriodRepository.saveAndFlush(first);
+        auditService.record(workerId, ENTITY_WORKER, workerId, "CHANGE_START", "from " + old + " to " + newStart);
+        return old;
+    }
+
+    public Worker changeJob(Long workerId, Long typeId) {
+        Worker worker = getWorker(workerId);
+        WorkerType type = workerTypeRepository.findById(typeId)
+                .orElseThrow(() -> new BusinessRuleException("Choose a job from the list."));
+        if (type.getId().equals(worker.getWorkerType().getId())) {
+            return worker;
+        }
+        String before = worker.getWorkerType().getName();
+        worker.changeType(type);
+        Worker saved = workerRepository.save(worker);
+        auditService.record(workerId, ENTITY_WORKER, workerId, "UPDATE", "job was: " + before + "; now: " + type.getName());
+        return saved;
+    }
+
     /** Ends the worker's current employment period on {@code lastWorkingDay} (inclusive). */
     public EmploymentPeriod deactivate(Long workerId, LocalDate lastWorkingDay, String reason) {
         Worker worker = getWorker(workerId);

@@ -1,0 +1,26 @@
+{
+  "name": "home-expense-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Home Expense Manager for Android: the daily-use screens, working offline with SQLite on the phone.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.js",
+    "migrations": "bash scripts/make-migrations.sh",
+    "serve": "node scripts/serve.mjs",
+    "android": "node scripts/build.mjs && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/share": "8.0.3",
+    "sql.js": "1.14.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3",
+    "esbuild": "0.28.2"
+  }
+}

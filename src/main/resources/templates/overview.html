@@ -3,66 +3,188 @@
 <head th:replace="~{fragments :: head('Overview')}"></head>
 <body>
 <header th:replace="~{fragments :: header('overview')}"></header>
-<main class="dash-page" th:classappend="${staffCount == 0} ? 'dash-empty-page'">
-    <h1>Overview</h1>
-    <p class="sub" th:text="${#temporals.format(month, 'MMMM yyyy')} + ' so far'">October 2026 so far</p>
+<main class="dash-page">
+    <div class="page-top">
+        <div class="page-main">
+            <h1>Overview</h1>
+            <p class="sub" th:text="${monthView} ? ${#temporals.format(month, 'MMMM yyyy')} + ' · shifts so far' : ${#temporals.format(day, 'EEEE, d MMMM yyyy')}">October 2026</p>
+            <div th:replace="~{fragments :: messages}"></div>
 
-    <div th:replace="~{fragments :: messages}"></div>
-    <div class="flash notice" th:if="${firstMonthCount > 0}" role="status">
-        <span th:text="${firstMonthCount == 1 ? 'One worker''s first month' : firstMonthCount + ' workers'' first months'}">One worker's first month</span>
-        may have been paid as a full month. <a th:href="@{/staff#first-month}">Check it on the Staff page</a>.
-    </div>
+            <section class="card empty" th:if="${cards.isEmpty()}">
+                <p>Nobody is working here yet.</p>
+                <a class="btn primary" th:href="@{/staff/add}">Add staff</a>
+            </section>
 
-    <section class="card empty" th:if="${staffCount == 0}">
-        <p>Nobody is working here yet. Add the people who help at home, such as your maid, milkman or cook.</p>
-        <a class="btn primary" th:href="@{/staff}">Add your first worker</a>
-    </section>
-
-    <section class="stats" th:if="${staffCount > 0}">
-        <div class="card stat"><span class="meta stat-label"><svg class="ico" aria-hidden="true"><use href="#i-staff"/></svg>People working</span>
-            <strong class="total" th:text="${staffCount}">3</strong></div>
-        <div class="card stat"><span class="meta stat-label"><svg class="ico" aria-hidden="true"><use href="#i-today"/></svg>Still to record today</span>
-            <strong class="total" th:text="${pending}">0</strong>
-            <a class="btn tiny" th:href="@{/}" th:if="${pending > 0}">Record now</a></div>
-        <div class="card stat"><span class="meta stat-label"><svg class="ico" aria-hidden="true"><use href="#i-reports"/></svg>Earned this month</span>
-            <strong class="total" th:text="${T(com.homeexpense.money.Money).format(earnedPaise)}">₹0.00</strong></div>
-        <div class="card stat"><span class="meta stat-label"><svg class="ico" aria-hidden="true"><use href="#i-pay"/></svg>Paid this month</span>
-            <strong class="total" th:text="${T(com.homeexpense.money.Money).format(paidPaise)}">₹0.00</strong></div>
-        <div class="card stat"><span class="meta stat-label"><svg class="ico" aria-hidden="true"><use href="#i-pay"/></svg>Still to pay</span>
-            <strong class="total" th:text="${T(com.homeexpense.money.Money).format(outstandingPaise)}">₹0.00</strong>
-            <a class="btn tiny" th:href="@{/pay}">Open Pay</a></div>
-        <div class="card stat"><span class="meta stat-label"><svg class="ico" aria-hidden="true"><use href="#i-backup"/></svg>Advances to take back</span>
-            <strong class="total" th:text="${T(com.homeexpense.money.Money).format(advancePaise)}">₹0.00</strong></div>
-    </section>
-
-    <div class="dash-lists" th:if="${staffCount > 0}">
-        <section class="card">
-            <h2>Needs attention</h2>
-            <ul class="clean scroll-list" th:if="${!alerts.isEmpty()}">
-                <li th:each="a : ${alerts}" class="row">
-                    <span><strong th:text="${a.worker().name}">Name</strong>: <span th:text="${a.message()}">message</span></span>
-                    <a class="btn tiny" th:href="@{/calendar(workerId=${a.worker().id})}">Calendar</a>
-                </li>
-            </ul>
-            <p class="dash-empty" th:if="${alerts.isEmpty()}">Nothing needs attention. Every day so far is recorded.</p>
-        </section>
-
-        <section class="card">
-            <h2>Recent payments</h2>
-            <ul class="clean scroll-list" th:if="${!recent.isEmpty()}">
-                <li th:each="p : ${recent}" class="row">
-                    <span><strong th:text="${T(com.homeexpense.money.Money).format(p.amountPaise)}">₹0.00</strong> to
-                        <span th:text="${p.worker.name}">Name</span></span>
-                    <span class="meta"><span th:text="${#temporals.format(p.paidOn, 'd MMM')}">1 Jan</span> ·
-                        <span th:text="${p.method.label}">Cash</span></span>
-                </li>
-            </ul>
-            <div class="dash-empty" th:if="${recent.isEmpty()}">
-                <p>No payments recorded yet.</p>
-                <a class="btn primary" th:href="@{/pay}">Record a payment</a>
+            <!-- Day: what each worker did on the picked day -->
+            <div class="card-stack" th:if="${!cards.isEmpty() and !monthView}">
+                <section class="card person-card" th:each="c : ${cards}">
+                    <div class="person">
+                        <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(c.worker().name, 0, 1))}">A</div>
+                        <div>
+                            <div class="name" th:text="${c.worker().name}">Anita</div>
+                            <div class="meta" th:text="${c.worker().workerType.name}">Maid</div>
+                        </div>
+                    </div>
+                    <div class="day-view">
+                        <p class="day-note" th:if="${c.dayNote() != null}" th:text="${c.dayNote()}">Work has not been recorded for this day.</p>
+                        <div class="routine-row" th:each="r : ${c.dayRows()}">
+                            <div class="routine-task" th:text="${r.task.name}">Cook</div>
+                            <div class="routine-slots">
+                                <span class="slot readonly" th:each="s : ${r.slots}"
+                                      th:classappend="${s.holiday} ? 'holiday' : (${s.done == null} ? 'none' : (${s.done} ? 'yes' : 'no'))">
+                                    <span class="slot-name" th:text="${s.slot.name}">Morning</span>
+                                    <span class="mark" aria-hidden="true" th:text="${s.holiday ? 'H' : (s.done == null ? '–' : (s.done ? '✓' : '✗'))}">✓</span>
+                                    <span class="slot-state" th:text="${s.holiday ? 'holiday' : (s.done == null ? 'not saved' : (s.done ? 'came' : 'missed'))}">came</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
             </div>
-        </section>
+
+            <!-- Month: every task's shifts for the picked month -->
+            <div class="card-stack" th:if="${!cards.isEmpty() and monthView}">
+                <section class="card person-card" th:each="c : ${cards}">
+                    <div class="row month-card-head">
+                        <div class="person">
+                            <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(c.worker().name, 0, 1))}">A</div>
+                            <div>
+                                <div class="name" th:text="${c.worker().name}">Anita</div>
+                                <div class="meta" th:text="${c.worker().workerType.name}">Maid</div>
+                            </div>
+                        </div>
+                        <div class="month-flags" th:if="${c.monthNote() == null}">
+                            <span class="month-flag" th:if="${c.startedNote() != null}" th:text="${c.startedNote()}">Started from Sun, 15 Nov</span>
+                            <span class="month-flag" th:if="${recordedTill != null}" th:text="${recordedTill}">Recorded till Wed, 2 Dec</span>
+                        </div>
+                    </div>
+                    <p class="day-note" th:if="${c.monthNote() != null}" th:text="${c.monthNote()}" style="margin-top:1rem">Not started</p>
+                    <p class="day-note" th:if="${c.monthNote() == null and c.tasks().isEmpty()}" style="margin-top:1rem">No work is set up for this month.</p>
+                    <div class="month-task" th:each="t : ${c.tasks()}">
+                        <div class="month-task-head">
+                            <strong th:text="${t.task()}">Cook</strong>
+                            <span class="meta" th:text="'Came ' + ${t.came()} + ' of ' + ${t.total()} + ' shifts · missed ' + ${t.missed()} + (${t.holiday() > 0} ? ' · holiday ' + ${t.holiday()} : '')">Came 10 of 12 shifts · missed 2</span>
+                        </div>
+                        <div class="month-bar" role="img" th:attr="aria-label=${t.percent()} + ' percent came'">
+                            <span th:style="'width:' + ${t.percent()} + '%'"></span>
+                        </div>
+                        <div class="month-slots">
+                            <span class="month-slot" th:each="sc : ${t.slots()}">
+                                <span class="slot-name" th:text="${sc.name()}">Morning</span>
+                                <span class="month-slot-num"><b th:text="${sc.came()}">5</b>/<span th:text="${sc.total()}">6</span></span>
+                                <span class="month-slot-miss" th:text="${sc.missed()} + ' missed'">1 missed</span>
+                                <span class="month-slot-off" th:if="${sc.holiday() > 0}" th:text="${sc.holiday()} + ' holiday'">1 holiday</span>
+                            </span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="removed-block" th:if="${!removedCards.isEmpty()}">
+                <button class="btn" type="button" id="toggleRemoved" aria-controls="removedList" aria-expanded="false"
+                        th:text="'Show removed staff (' + ${removedCards.size()} + ')'">Show removed staff (1)</button>
+                <div id="removedList" hidden>
+                <!-- removed staff, day -->
+                <div class="card-stack" th:if="${!removedCards.isEmpty() and !monthView}">
+                    <section class="card person-card" th:each="c : ${removedCards}">
+                        <div class="person">
+                            <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(c.worker().name, 0, 1))}">A</div>
+                            <div>
+                                <div class="name" th:text="${c.worker().name}">Anita</div>
+                                <div class="meta" th:text="${c.worker().workerType.name}">Maid</div>
+                            </div>
+                        </div>
+                        <div class="day-view">
+                            <p class="day-note" th:if="${c.dayNote() != null}" th:text="${c.dayNote()}">Work has not been recorded for this day.</p>
+                            <div class="routine-row" th:each="r : ${c.dayRows()}">
+                                <div class="routine-task" th:text="${r.task.name}">Cook</div>
+                                <div class="routine-slots">
+                                    <span class="slot readonly" th:each="s : ${r.slots}"
+                                          th:classappend="${s.holiday} ? 'holiday' : (${s.done == null} ? 'none' : (${s.done} ? 'yes' : 'no'))">
+                                        <span class="slot-name" th:text="${s.slot.name}">Morning</span>
+                                        <span class="mark" aria-hidden="true" th:text="${s.holiday ? 'H' : (s.done == null ? '–' : (s.done ? '✓' : '✗'))}">✓</span>
+                                        <span class="slot-state" th:text="${s.holiday ? 'holiday' : (s.done == null ? 'not saved' : (s.done ? 'came' : 'missed'))}">came</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- removed staff, month -->
+                <div class="card-stack" th:if="${!removedCards.isEmpty() and monthView}">
+                    <section class="card person-card" th:each="c : ${removedCards}">
+                        <div class="row month-card-head">
+                            <div class="person">
+                                <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(c.worker().name, 0, 1))}">A</div>
+                                <div>
+                                    <div class="name" th:text="${c.worker().name}">Anita</div>
+                                    <div class="meta" th:text="${c.worker().workerType.name}">Maid</div>
+                                </div>
+                            </div>
+                            <div class="month-flags" th:if="${c.monthNote() == null}">
+                                <span class="month-flag" th:if="${c.startedNote() != null}" th:text="${c.startedNote()}">Started from Sun, 15 Nov</span>
+                                <span class="month-flag" th:if="${recordedTill != null}" th:text="${recordedTill}">Recorded till Wed, 2 Dec</span>
+                            </div>
+                        </div>
+                        <p class="day-note" th:if="${c.monthNote() != null}" th:text="${c.monthNote()}" style="margin-top:1rem">Not started</p>
+                        <p class="day-note" th:if="${c.monthNote() == null and c.tasks().isEmpty()}" style="margin-top:1rem">No work is set up for this month.</p>
+                        <div class="month-task" th:each="t : ${c.tasks()}">
+                            <div class="month-task-head">
+                                <strong th:text="${t.task()}">Cook</strong>
+                                <span class="meta" th:text="'Came ' + ${t.came()} + ' of ' + ${t.total()} + ' shifts · missed ' + ${t.missed()} + (${t.holiday() > 0} ? ' · holiday ' + ${t.holiday()} : '')">Came 10 of 12 shifts · missed 2</span>
+                            </div>
+                            <div class="month-bar" role="img" th:attr="aria-label=${t.percent()} + ' percent came'">
+                                <span th:style="'width:' + ${t.percent()} + '%'"></span>
+                            </div>
+                            <div class="month-slots">
+                                <span class="month-slot" th:each="sc : ${t.slots()}">
+                                    <span class="slot-name" th:text="${sc.name()}">Morning</span>
+                                    <span class="month-slot-num"><b th:text="${sc.came()}">5</b>/<span th:text="${sc.total()}">6</span></span>
+                                    <span class="month-slot-miss" th:text="${sc.missed()} + ' missed'">1 missed</span>
+                                <span class="month-slot-off" th:if="${sc.holiday() > 0}" th:text="${sc.holiday()} + ' holiday'">1 holiday</span>
+                                </span>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                </div>
+            </div>
+        </div>
+        <aside class="overview-side">
+            <div class="view-switch" role="tablist" aria-label="Calendar">
+                <a role="tab" th:href="@{/overview(view='day', date=${day})}" th:classappend="${!monthView} ? 'on'" th:attr="aria-selected=${!monthView}">Day</a>
+                <a role="tab" th:href="@{/overview(view='month', month=${month})}" th:classappend="${monthView} ? 'on'" th:attr="aria-selected=${monthView}">Month</a>
+            </div>
+            <th:block th:unless="${monthView}"><div th:replace="~{mini-calendar :: card('/overview')}"></div></th:block>
+            <section class="card month-picker" th:if="${monthView}">
+                <div class="mini-cal-head">
+                    <a class="btn tiny" th:href="@{/overview(view='month', month=${month}, year=${pickerYear - 1})}" aria-label="Earlier year">&larr;</a>
+                    <strong th:text="${pickerYear}">2026</strong>
+                    <a class="btn tiny" th:href="@{/overview(view='month', month=${month}, year=${pickerYear + 1})}" aria-label="Later year">&rarr;</a>
+                </div>
+                <div class="month-grid">
+                    <a th:each="m : ${pickerMonths}" class="month-cell" th:text="${#temporals.format(m.atDay(1), 'MMM')}"
+                       th:href="@{/overview(view='month', month=${m})}"
+                       th:classappend="(${m == month} ? ' selected' : '') + (${m == thisMonth} ? ' today' : '') + (${m.isAfter(thisMonth)} ? ' later' : '')"
+                       th:attr="aria-current=${m == month} ? 'true' : null">Jan</a>
+                </div>
+                <p class="actions" style="margin:.6rem 0 0"><a class="btn tiny" th:href="@{/overview(view='month')}">This month</a></p>
+            </section>
+        </aside>
     </div>
+    <script>
+        (function () {
+            var button = document.getElementById('toggleRemoved');
+            var list = document.getElementById('removedList');
+            if (!button || !list) { return; }
+            var label = button.textContent;
+            button.addEventListener('click', function () {
+                list.hidden = !list.hidden;
+                button.setAttribute('aria-expanded', String(!list.hidden));
+                button.textContent = list.hidden ? label : 'Hide removed staff';
+            });
+        })();
+    </script>
 </main>
 </body>
 </html>

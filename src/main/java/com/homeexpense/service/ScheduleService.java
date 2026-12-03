@@ -160,8 +160,11 @@ public class ScheduleService {
                 throw new BusinessRuleException("The expected quantity must be more than zero.");
             }
         }
+        if (entry.timesPerDay() < 1 || entry.timesPerDay() > 20) {
+            throw new BusinessRuleException("A task can be done between 1 and 20 times a day.");
+        }
         new ScheduleEntry(schedule, entry.dayOfWeek(), task, shift, entry.startTime(), entry.endTime(),
-                entry.durationMinutes(), entry.expectedQuantityMilli());
+                entry.durationMinutes(), entry.expectedQuantityMilli(), entry.timesPerDay());
     }
 
     private static void validateNoDuplicateEntries(List<NewScheduleEntry> entries) {

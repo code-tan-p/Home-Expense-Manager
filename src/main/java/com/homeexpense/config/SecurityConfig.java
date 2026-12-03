@@ -43,7 +43,10 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, @org.springframework.beans.factory.annotation.Qualifier("loginLimiter") AttemptLimiter limiter,
-                                    HouseholdContext households) throws Exception {
+                                    HouseholdContext households, com.homeexpense.service.AccountService accountService,
+                                    AccountStore accountStore, com.homeexpense.controller.SessionSignIn sessionSignIn,
+                                    @org.springframework.beans.factory.annotation.Value("${home-expense.demo-login:true}") boolean demoLogin)
+            throws Exception {
         AuthenticationFailureHandler failed = (request, response, exception) -> {
             limiter.record(addressKey(request));
             limiter.record(emailKey(request.getParameter("username")));
@@ -60,6 +63,9 @@ public class SecurityConfig {
                 .logout(l -> l.logoutSuccessUrl("/login?bye").permitAll())
                 .addFilterBefore(new ThrottleFilter(limiter), UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(new HouseholdFilter(households), AnonymousAuthenticationFilter.class);
+        if (demoLogin) { // TEMPORARY demo sign-in, see TemporaryDemoLogin
+            http.addFilterBefore(new TemporaryDemoLogin(accountService, accountStore, sessionSignIn), UsernamePasswordAuthenticationFilter.class);
+        }
         return http.build();
     }
 

@@ -28,7 +28,7 @@ public class FirstMonthController {
         check.fixWeekdays(workerId, start);
         flash.addFlashAttribute("ok", "Weekdays now start on the first of the month. The first month's salary is shared over "
                 + "all its working days; see it on Monthly Pay.");
-        return "redirect:/staff#first-month";
+        return "redirect:/staff/list#first-month";
     }
 
     @PostMapping("/staff/first-month/correct")
@@ -41,7 +41,7 @@ public class FirstMonthController {
         }
         check.takeOffLaterMonth(workerId, start, laterMonth, !owed.isBlank(), why);
         flash.addFlashAttribute("ok", "The difference is taken off " + laterMonth + ". It shows there as a deduction with your reason.");
-        return "redirect:/staff#first-month";
+        return "redirect:/staff/list#first-month";
     }
 
     @PostMapping("/staff/first-month/keep")
@@ -49,6 +49,6 @@ public class FirstMonthController {
                        RedirectAttributes flash) {
         check.keepAsItIs(workerId, start, InputRules.limited(reason, 200, "the reason"));
         flash.addFlashAttribute("ok", "Kept as it is. Your reason is in the change history.");
-        return "redirect:/staff#first-month";
+        return "redirect:/staff/list#first-month";
     }
 }

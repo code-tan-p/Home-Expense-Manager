@@ -30,7 +30,7 @@ class HomeControllerTest extends SqliteIntegrationTest {
 
     @Test
     void staffPayAndBackupPagesRender() throws Exception {
-        mockMvc.perform(get("/staff")).andExpect(status().isOk()).andExpect(content().string(containsString("Add a worker")));
+        mockMvc.perform(get("/staff/add")).andExpect(status().isOk()).andExpect(content().string(containsString("Add a worker")));
         mockMvc.perform(get("/pay")).andExpect(status().isOk()).andExpect(content().string(containsString("Monthly Pay")));
         mockMvc.perform(get("/backup")).andExpect(status().isOk()).andExpect(content().string(containsString("Download backup")));
     }
@@ -42,7 +42,7 @@ class HomeControllerTest extends SqliteIntegrationTest {
                         .param("pay", "MONTHLY_SALARY").param("rate", "5500")
                         .param("days", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"))
                 .andExpect(status().is3xxRedirection());
-        mockMvc.perform(get("/staff")).andExpect(content().string(containsString("Anita Sharma")))
+        mockMvc.perform(get("/staff/list")).andExpect(content().string(containsString("Anita Sharma")))
                 .andExpect(content().string(containsString("5500.00")));
         mockMvc.perform(get("/").param("date", "2026-03-02")).andExpect(content().string(containsString("Anita Sharma")));
     }

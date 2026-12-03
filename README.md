@@ -175,6 +175,42 @@ program (about a minute), then your browser opens at <http://127.0.0.1:8080/>. C
 By default the server only accepts connections from this computer. To let other people use it, set
 `SERVER_ADDRESS=0.0.0.0` and put HTTPS in front (see **Accounts** below).
 
+## Android app (offline)
+
+`mobile/` has an Android app with the daily-use screens (Overview, Attendance, Staff, Reports, Backup). It works offline with its own
+SQLite database on the phone. Records move between the phone and the computer by backup file: a backup from one restores
+on the other. See [mobile/README.md](mobile/README.md).
+
+## Install on a computer (offline, one household)
+
+The installed version is the same program with its own Java and its own window inside, so nothing else needs
+installing. Starting it opens the program's own window, with the pages shown inside it (JavaFX's built-in web
+view); no browser opens. The window is served from `http://127.0.0.1:8080/`, an address only this computer can reach.
+Closing the window asks "Stop the program?"; answer Yes to stop it. Starting it a second time brings the first
+window to the front. There is no sign-in: it is one household on one computer. The records are in
+`.home-expense-manager` in your user folder, and the log is `logs/home-expense.log` inside it.
+
+Inside the window: **Ctrl and + or -** change the text size (Ctrl and 0 resets it), and a download (Excel, PDF, CSV, a
+backup) asks where to save it. There is no Print button there; the PDF downloads do the same job. Only if the window
+cannot start on a computer (a missing system library) does the program open your browser instead, with a small window
+to stop it.
+
+Build it with `packaging/build-desktop.sh` (needs JDK 21; see the top of the script):
+
+| Command | Result in `packaging/output/` | Build it on |
+|---|---|---|
+| `packaging/build-desktop.sh deb` | `home-expense-manager_0.1.0_amd64.deb` (about 160 MB); install with `sudo apt install /full/path/to/home-expense-manager_0.1.0_amd64.deb` | Linux |
+| `packaging/build-desktop.sh exe` | a Windows installer (needs the WiX Toolset 3) | Windows |
+| `packaging/build-desktop.sh app-image` | a plain folder you can run without installing | any |
+
+A Windows installer can only be built on Windows. The workflow `.github/workflows/desktop-installers.yml` does it for
+you: on GitHub open **Actions → Desktop installers → Run workflow**, then download the files from **Artifacts**
+(a Windows `.exe` installer, a Windows zip that needs no install, and the Linux `.deb`).
+Windows will say "Unknown publisher" until the installer is code-signed; choose **More info → Run anyway**.
+The desktop build adds JavaFX (`./mvnw -Pdesktop package`, which the script runs for you); the web-server and Docker
+builds leave it out. To run the plain program in this mode from a desktop build:
+`java -Dhome-expense.desktop=true -jar target/home-expense-manager.jar`.
+
 ## Run with Docker
 
 1. `docker compose up -d`

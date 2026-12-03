@@ -44,7 +44,7 @@
                 <span th:if="${r.summary().absent() > 0}"> · <span th:text="${r.summary().absent()}">0</span> didn't come</span>
                 <span th:if="${r.summary().dayOff() > 0}"> · <span th:text="${r.summary().dayOff()}">0</span> <span th:text="${r.summary().dayOff() == 1 ? 'day' : 'days'}">days</span> off</span>
                 <span th:if="${r.summary().notRecorded() > 0}"> · <span th:text="${r.summary().notRecorded()}">0</span> not recorded</span>
-                · <a class="btn tiny" th:href="@{/calendar(workerId=${r.worker().id}, month=${month})}">See calendar</a>
+                ·
             </p>
         </div>
 

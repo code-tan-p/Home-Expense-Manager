@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Small month calendar. Arrows change the month on the page given by "page"; every day opens that day on the same page. -->
+<section class="card mini-cal" th:fragment="card(page)">
+    <div class="mini-cal-head">
+        <a class="btn tiny" th:href="@{${page}(month=${calPrevious}, date=${calSelected})}" aria-label="Earlier month">&larr;</a>
+        <strong th:text="${#temporals.format(calMonth, 'MMMM yyyy')}">October 2026</strong>
+        <a class="btn tiny" th:href="@{${page}(month=${calNext}, date=${calSelected})}" aria-label="Later month">&rarr;</a>
+    </div>
+    <div class="mini-cal-grid" role="grid">
+        <span class="mini-dow" th:each="d : ${#strings.arraySplit('M,T,W,T,F,S,S', ',')}" th:text="${d}">M</span>
+        <th:block th:each="week : ${calWeeks}">
+            <th:block th:each="c : ${week}">
+                <span th:if="${c == null}" class="mini-day blank"></span>
+                <a th:if="${c != null}" class="mini-day" th:text="${c.dayOfMonth}"
+                   th:classappend="(${c == calSelected} ? ' selected' : '') + (${c == calToday} ? ' today' : '') + (${c.isAfter(calToday)} ? ' later' : '')"
+                   th:href="@{${page}(date=${c}, month=${calMonth})}"
+                   th:attr="aria-label=${#temporals.format(c, 'd MMMM yyyy')}, aria-current=${c == calSelected} ? 'date' : null">1</a>
+            </th:block>
+        </th:block>
+    </div>
+    <p class="actions" style="margin:.6rem 0 0"><a class="btn tiny" th:href="@{${page}}">Today</a></p>
+</section>
+</body>
+</html>

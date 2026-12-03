@@ -1,0 +1,72 @@
+/* Phone-only touches on top of the computer program's app.css (copied in unchanged at build time). */
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+}
+
+/* Bigger touch targets for the daily ticks. */
+.is-phone-app .slot input[type=checkbox] {
+    width: 1.6rem;
+    height: 1.6rem;
+}
+
+/* Long names and notes wrap instead of pushing the page sideways. */
+.is-phone-app .person .name,
+.is-phone-app .person .meta,
+.is-phone-app .facts dd {
+    overflow-wrap: anywhere;
+}
+
+/* Attendance and Overview: on a phone the calendar comes first, folded into one bar (day before, the date, day after);
+   the date opens the full calendar. On a wide screen the calendar is always open, as on the computer. */
+.cal-bar { display: none; }
+.page-top > .cal-fold { flex: 0 0 17rem; width: 17rem; }
+.cal-fold > .cal-body > .card { margin: 0; }
+@media (max-width: 40rem) {
+    .page-top > .cal-fold,
+    .page-top > .overview-side { order: -1; flex: none; width: 100%; }
+    .page-top { gap: .75rem; }
+    .overview-side { gap: .5rem; }
+    .cal-bar { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem; align-items: center; padding: .5rem; margin: 0; }
+    .cal-bar .btn { min-height: 2.75rem; }
+    .cal-toggle { justify-content: center; font-weight: 700; }
+    .cal-toggle span { transition: transform .2s ease; display: inline-block; }
+    .cal-fold.is-open .cal-toggle span { transform: rotate(180deg); }
+    .cal-fold > .cal-body { display: none; margin-top: .5rem; }
+    .cal-fold.is-open > .cal-body { display: block; }
+    .cal-fold .mini-cal { padding: .7rem .8rem; }
+    .cal-fold .mini-day { aspect-ratio: auto; height: 2.4rem; }
+    .cal-fold .month-grid { grid-template-columns: repeat(4, 1fr); }
+    .page-top .card-stack { margin-top: 1rem; }
+}
+
+/* Attendance boxes: big enough for a thumb. */
+.slot-cycle { min-height: 2.75rem; }
+.is-phone-app .cycle-box { width: 2.2rem; height: 2.2rem; }
+
+/* The report file's choice: three buttons that wrap on a narrow screen. */
+#reportDialog .actions { flex-wrap: wrap; justify-content: flex-end; }
+
+/* Phone: every card on Attendance, Overview and Reports spans the full width, open or closed. */
+@media (max-width: 40rem) {
+    .page-top { align-items: stretch; }
+    .page-top > div:first-child { width: 100%; }
+}
+
+/* Phone: View staff is a list, one person under another, instead of a strip that scrolls sideways. */
+@media (max-width: 40rem) {
+    .staff-head { padding-top: 1rem; }
+    .staff-head h1 { font-size: 2rem; }
+    .staff-strip { grid-template-columns: 1fr; gap: .75rem; padding: 1rem 0 .5rem; }
+    .staff-strip > .person-card { min-width: 0; width: 100%; padding: 1rem 1.1rem; }
+    .staff-strip .person { gap: 1rem; }
+    .staff-strip .avatar { width: 3.25rem; height: 3.25rem; font-size: 1.4rem; }
+    .staff-strip .name { font-size: 1.2rem; }
+    .staff-strip .meta { font-size: .95rem; margin-top: .2rem; }
+}

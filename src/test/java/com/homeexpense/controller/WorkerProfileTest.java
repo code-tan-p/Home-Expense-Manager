@@ -42,7 +42,7 @@ class WorkerProfileTest extends SqliteIntegrationTest {
         mockMvc.perform(post("/staff/" + id + "/details").header("Referer", "http://localhost/staff/" + id + "/profile")
                         .param("name", "  "))
                 .andExpect(flash().attributeExists("error"));
-        mockMvc.perform(get("/staff")).andExpect(content().string(containsString("Profile and history")));
+        mockMvc.perform(get("/staff/list")).andExpect(content().string(containsString("Profile and history")));
 
         // A holiday for this worker only: two scheduled days are saved, and the calendar shows them.
         mockMvc.perform(post("/staff/" + id + "/holiday").param("from", "2026-03-02").param("to", "2026-03-04").param("kind", "HOUSEHOLD_HOLIDAY"))

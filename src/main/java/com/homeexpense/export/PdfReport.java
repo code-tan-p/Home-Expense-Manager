@@ -41,13 +41,20 @@ public final class PdfReport {
     public record Table(List<String> header, List<List<String>> rows, Set<Integer> rightAligned, float[] widths, List<String> totalRow) {
     }
 
-    private sealed interface Part permits Text, TableBlock {
+    private sealed interface Part permits Text, TableBlock, GridBlock {
     }
 
     private record Text(String text, boolean bold, boolean muted, float size) implements Part {
     }
 
     private record TableBlock(Table table) implements Part {
+    }
+
+    /** Days down the side; group heads (tasks) above, with their sub heads (timings) below. */
+    public record Grid(List<String> groups, List<Integer> spans, List<String> subHeads, List<List<String>> rows) {
+    }
+
+    private record GridBlock(Grid grid) implements Part {
     }
 
     private final String title;
@@ -84,6 +91,11 @@ public final class PdfReport {
         return this;
     }
 
+    public PdfReport grid(Grid grid) {
+        parts.add(new GridBlock(grid));
+        return this;
+    }
+
     public byte[] toBytes() {
         try {
             BaseFont regular = font("DejaVuSans.ttf", true);
@@ -107,6 +119,7 @@ public final class PdfReport {
                         document.add(p);
                     }
                     case TableBlock b -> document.add(table(b.table(), regular, bold));
+                    case GridBlock g -> document.add(grid(g.grid(), regular, bold));
                 }
             }
             document.close();
@@ -142,6 +155,44 @@ public final class PdfReport {
             for (int c = 0; c < t.header().size(); c++) {
                 PdfPCell cell = cell(c < t.totalRow().size() ? t.totalRow().get(c) : "", totalFont, t.rightAligned().contains(c));
                 cell.setBorderWidthTop(1.2f);
+                table.addCell(cell);
+            }
+        }
+        return table;
+    }
+
+    private static PdfPTable grid(Grid g, BaseFont regular, BaseFont bold) {
+        int columns = g.subHeads().size() + 1;
+        PdfPTable table = new PdfPTable(columns);
+        table.setWidthPercentage(100);
+        table.setSpacingBefore(6);
+        table.setSpacingAfter(6);
+        table.setHeaderRows(2);
+        Font headFont = new Font(bold, 9, Font.NORMAL, INK);
+        Font cellFont = new Font(regular, 10, Font.NORMAL, INK);
+        PdfPCell date = cell("Date", headFont, false);
+        date.setRowspan(2);
+        date.setBackgroundColor(HEAD_BG);
+        table.addCell(date);
+        for (int i = 0; i < g.groups().size(); i++) {
+            PdfPCell cell = cell(g.groups().get(i), headFont, false);
+            cell.setColspan(g.spans().get(i));
+            cell.setHorizontalAlignment(Element.ALIGN_CENTER);
+            cell.setBackgroundColor(HEAD_BG);
+            table.addCell(cell);
+        }
+        for (String sub : g.subHeads()) {
+            PdfPCell cell = cell(sub, headFont, false);
+            cell.setHorizontalAlignment(Element.ALIGN_CENTER);
+            cell.setBackgroundColor(HEAD_BG);
+            table.addCell(cell);
+        }
+        for (List<String> row : g.rows()) {
+            for (int c = 0; c < columns; c++) {
+                PdfPCell cell = cell(c < row.size() ? row.get(c) : "", cellFont, false);
+                if (c > 0) {
+                    cell.setHorizontalAlignment(Element.ALIGN_CENTER);
+                }
                 table.addCell(cell);
             }
         }

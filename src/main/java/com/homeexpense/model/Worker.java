@@ -61,6 +61,11 @@ public class Worker {
         return id;
     }
 
+    /** Gives the worker a different job. Pay, schedule and records are not touched. */
+    public void changeType(WorkerType newType) {
+        this.workerType = newType;
+    }
+
     public String getName() {
         return name;
     }

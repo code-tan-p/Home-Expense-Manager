@@ -96,6 +96,9 @@ public class WorkRecord {
     @Column(name = "void_reason")
     private String voidReason;
 
+    @Column(name = "times_done", nullable = false)
+    private int timesDone = 1;
+
     protected WorkRecord() {
         // Required by JPA
     }
@@ -122,6 +125,16 @@ public class WorkRecord {
         this.note = note;
         this.recordedAt = recordedAt;
         this.replaces = replaces;
+    }
+
+    /** How many times the task was done that day. Only a record; it changes no pay. Set before the record is saved. */
+    public WorkRecord withTimesDone(int times) {
+        this.timesDone = times;
+        return this;
+    }
+
+    public int getTimesDone() {
+        return timesDone;
     }
 
     public boolean isCurrent() {

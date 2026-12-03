@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Add work')}"></head>
+<body>
+<header th:replace="~{fragments :: header('staff')}"></header>
+<main>
+    <h1>Add work for <span th:text="${worker.name}">Name</span></h1>
+    <p class="sub">Give a task and the timings it is done at, for example Cook in the Morning and Evening.</p>
+    <p class="actions noprint"><a class="btn tiny" th:href="@{/staff/{id}(id=${worker.id})}">&larr; Back to <span th:text="${worker.name}">Name</span></a></p>
+
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card">
+        <form th:action="@{/staff/{id}/work(id=${worker.id})}" method="post" data-timing-builder>
+            <label for="task">Task name</label>
+            <input id="task" type="text" name="task" maxlength="100" required autofocus placeholder="For example Cook" style="max-width:24rem">
+
+            <label for="timingInput" style="margin-top:1rem">Timings</label>
+            <div class="actions" style="margin-bottom:.5rem">
+                <input id="timingInput" class="small" type="text" maxlength="40" data-timing-input placeholder="For example Morning" aria-label="A timing">
+                <button class="btn" type="button" data-timing-add>+ Add timing</button>
+            </div>
+            <p class="meta" style="margin:0 0 .5rem">Quick add:
+                <button class="btn tiny" type="button" data-timing-quick="Morning">Morning</button>
+                <button class="btn tiny" type="button" data-timing-quick="Day">Day</button>
+                <button class="btn tiny" type="button" data-timing-quick="Evening">Evening</button>
+                <button class="btn tiny" type="button" data-timing-quick="Night">Night</button></p>
+            <div class="timing-list" data-timing-list></div>
+            <p class="meta" data-timing-none>No timings added yet.</p>
+            <p class="flash error" role="alert" data-timing-error hidden></p>
+
+            <label style="margin-top:1rem">Days</label>
+            <p class="meta" style="margin:0 0 .4rem">The days this task is done on.</p>
+            <p class="days" style="margin:0">
+                <label th:each="d : ${weekdays}">
+                    <input type="checkbox" name="days" th:value="${d.name()}" th:checked="${d.name() != 'SUNDAY'}">
+                    <span th:text="${#strings.capitalize(#strings.toLowerCase(#strings.substring(d.name(), 0, 3)))}">Mon</span>
+                </label>
+            </p>
+
+            <p class="actions" style="margin-top:1rem">
+                <button class="btn primary" type="submit">Save work</button>
+                <a class="btn" th:href="@{/staff/{id}(id=${worker.id})}">Cancel</a>
+            </p>
+        </form>
+    </section>
+</main>
+</body>
+</html>

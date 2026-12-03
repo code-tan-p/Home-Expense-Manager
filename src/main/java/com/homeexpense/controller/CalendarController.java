@@ -28,6 +28,11 @@ public class CalendarController {
     }
 
     @GetMapping("/calendar")
+    public String calendarRemoved() {
+        return "redirect:/";
+    }
+
+    @GetMapping("/calendar-unused")
     public String calendar(@RequestParam(required = false) Long workerId, @RequestParam(required = false) YearMonth month,
                            Model model) {
         LocalDate today = LocalDate.now(clock);

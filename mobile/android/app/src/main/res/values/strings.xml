@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Home Expense</string>
+    <string name="title_activity_main">Home Expense</string>
+    <string name="package_name">com.homeexpense.manager</string>
+    <string name="custom_url_scheme">com.homeexpense.manager</string>
+</resources>

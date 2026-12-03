@@ -1,5 +1,7 @@
 # Build output
 target/
+packaging/build/
+packaging/output/
 
 # SQLite databases and their WAL/shared-memory side files.
 # The live database is stored under ~/.home-expense-manager, never in this repository.

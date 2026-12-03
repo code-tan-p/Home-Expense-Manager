@@ -7,7 +7,7 @@
     <p class="noprint actions">
         <a class="btn tiny" th:href="@{/reports(month=${month})}">&larr; Reports</a>
         <a class="btn primary" th:href="@{/reports/slip/{id}/pdf(id=${worker.id}, month=${month})}">Download PDF</a>
-        <button class="btn" type="button" onclick="window.print()">Print</button>
+        <button class="btn js-print" type="button" onclick="window.print()">Print</button>
     </p>
     <section class="card slip">
         <h1>Salary slip</h1>

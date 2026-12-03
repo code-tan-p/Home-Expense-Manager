@@ -19,6 +19,13 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- JavaFX WebView: the window of the installed (desktop) program. Version 21 matches Java 21.
+             Its jars carry the native parts for ONE system, chosen by the profiles at the bottom.
+             Normal builds (the Docker image, the web server) leave it out: provided means "needed to compile, not shipped".
+             The desktop build (packaging/build-desktop.sh) turns on -Pdesktop, which ships it. -->
+        <javafx.version>21.0.13</javafx.version>
+        <javafx.platform>linux</javafx.platform>
+        <javafx.scope>provided</javafx.scope>
     </properties>
 
     <!-- Versions are managed by spring-boot-starter-parent; do not pin them here. -->
@@ -82,6 +89,15 @@
                 </exclusion>
             </exclusions>
         </dependency>
+        <!-- The embedded browser of the installed program. Optional at run time: if it cannot start, the program
+             falls back to opening the system browser. -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-web</artifactId>
+            <version>${javafx.version}</version>
+            <classifier>${javafx.platform}</classifier>
+            <scope>${javafx.scope}</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -104,4 +120,40 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- mvn -Pdesktop package: ship JavaFX inside the program (used by packaging/build-desktop.sh). -->
+        <profile>
+            <id>desktop</id>
+            <properties>
+                <javafx.scope>compile</javafx.scope>
+            </properties>
+        </profile>
+        <!-- Which JavaFX natives match the system that builds. -->
+        <profile>
+            <id>javafx-linux-x64</id>
+            <activation><os><family>unix</family><name>Linux</name><arch>amd64</arch></os></activation>
+            <properties><javafx.platform>linux</javafx.platform></properties>
+        </profile>
+        <profile>
+            <id>javafx-linux-arm64</id>
+            <activation><os><family>unix</family><name>Linux</name><arch>aarch64</arch></os></activation>
+            <properties><javafx.platform>linux-aarch64</javafx.platform></properties>
+        </profile>
+        <profile>
+            <id>javafx-windows</id>
+            <activation><os><family>windows</family></os></activation>
+            <properties><javafx.platform>win</javafx.platform></properties>
+        </profile>
+        <profile>
+            <id>javafx-mac-x64</id>
+            <activation><os><family>mac</family><arch>x86_64</arch></os></activation>
+            <properties><javafx.platform>mac</javafx.platform></properties>
+        </profile>
+        <profile>
+            <id>javafx-mac-arm64</id>
+            <activation><os><family>mac</family><arch>aarch64</arch></os></activation>
+            <properties><javafx.platform>mac-aarch64</javafx.platform></properties>
+        </profile>
+    </profiles>
 </project>

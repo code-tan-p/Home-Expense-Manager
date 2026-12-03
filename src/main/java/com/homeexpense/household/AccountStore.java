@@ -93,6 +93,11 @@ public class AccountStore {
                 + "WHERE u.id IS NULL ORDER BY h.id LIMIT 1", Long.class).stream().findFirst();
     }
 
+    /** Makes sure a household with exactly this number is registered (the installed program always uses number 1). */
+    public synchronized void ensureHousehold(long id) {
+        jdbc.update("INSERT OR IGNORE INTO household (id, created_at) VALUES (?, ?)", id, clock.instant().toString());
+    }
+
     public synchronized long createHousehold() {
         // The insert and the id lookup must share one connection.
         return jdbc.execute((java.sql.Connection c) -> {

@@ -13,7 +13,7 @@
         <a class="btn" th:href="@{/reports(month=${next})}" aria-label="Later month">&rarr;</a>
     </div>
     <p class="noprint actions">
-        <button class="btn" type="button" onclick="window.print()">Print</button>
+        <button class="btn js-print" type="button" onclick="window.print()">Print</button>
         <a class="btn primary" th:href="@{/reports/salary.xlsx(month=${month})}">Download Excel (salary, payments, advances)</a>
         <a class="btn" th:href="@{/reports/salary.pdf(month=${month})}">Download salary (PDF)</a>
         <a class="btn" th:href="@{/reports/salary.csv(month=${month})}">Download salary (CSV)</a>

@@ -10,7 +10,6 @@
         <a class="btn" th:href="@{/attendance/{id}(id=${worker.id}, month=${previous})}" aria-label="Earlier month">&larr;</a>
         <span class="date" th:text="${#temporals.format(month, 'MMMM yyyy')}">October 2026</span>
         <a class="btn" th:href="@{/attendance/{id}(id=${worker.id}, month=${next})}" aria-label="Later month">&rarr;</a>
-        <a class="btn tiny" th:href="@{/calendar(workerId=${worker.id}, month=${month})}">Calendar</a>
     </div>
 
     <div th:replace="~{fragments :: messages}"></div>

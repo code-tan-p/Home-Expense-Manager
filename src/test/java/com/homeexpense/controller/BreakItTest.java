@@ -154,7 +154,7 @@ class BreakItTest extends SqliteIntegrationTest {
     void hostileAndLongNamesAreEscapedOrRefused() throws Exception {
         String script = "<script>alert(1)</script>";
         addWorker(script, "MONTHLY_SALARY", "1000");
-        String page = mockMvc.perform(get("/staff")).andReturn().getResponse().getContentAsString();
+        String page = mockMvc.perform(get("/staff/list")).andReturn().getResponse().getContentAsString();
         assertThat(page).doesNotContain(script).contains("&lt;script&gt;");
         String today = mockMvc.perform(get("/").param("date", DAY.toString())).andReturn().getResponse().getContentAsString();
         assertThat(today).doesNotContain(script);
@@ -166,7 +166,7 @@ class BreakItTest extends SqliteIntegrationTest {
                         .param("pay", "MONTHLY_SALARY").param("rate", "100").param("days", "MONDAY"))
                 .andExpect(flash().attributeExists("error"));
         addWorker("Mango 🥭 Emoji", "MONTHLY_SALARY", "1000");
-        mockMvc.perform(get("/staff")).andExpect(content().string(containsString("Mango")));
+        mockMvc.perform(get("/staff/list")).andExpect(content().string(containsString("Mango")));
     }
 
     @Test
@@ -179,8 +179,9 @@ class BreakItTest extends SqliteIntegrationTest {
         mockMvc.perform(post("/staff").param("name", "Litre Milkman").param("typeId", "3").param("start", "2026-06-01")
                         .param("pay", "PER_UNIT").param("rate", "72").param("days", "MONDAY"))
                 .andExpect(flash().attribute("ok", containsString("was added")));
-        mockMvc.perform(get("/staff"))
-                .andExpect(content().string(containsString("Price per litre")))
+        mockMvc.perform(get("/staff/add"))
+                .andExpect(content().string(containsString("Price per litre")));
+        mockMvc.perform(get("/staff/list"))
                 .andExpect(content().string(containsString("per litre (pay depends on litres delivered)")));
     }
 
@@ -277,7 +278,7 @@ class BreakItTest extends SqliteIntegrationTest {
         byte[] real = backupService.snapshot();
         mockMvc.perform(multipart("/backup/restore").file(new MockMultipartFile("file", "ok.db", "application/octet-stream", real)))
                 .andExpect(flash().attributeExists("ok"));
-        mockMvc.perform(get("/staff")).andExpect(status().isOk());
+        mockMvc.perform(get("/staff/list")).andExpect(status().isOk());
     }
 
     @Test

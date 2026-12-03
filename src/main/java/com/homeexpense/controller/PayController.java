@@ -76,6 +76,11 @@ public class PayController {
     }
 
     @GetMapping("/pay")
+    public String payRemoved() {
+        return "redirect:/";
+    }
+
+    @GetMapping("/pay-unused")
     public String pay(@RequestParam(required = false) YearMonth month, Model model) {
         YearMonth shown = month == null ? YearMonth.now(clock) : InputRules.requireMonth(month, LocalDate.now(clock));
         List<PayRow> rows = new ArrayList<>();

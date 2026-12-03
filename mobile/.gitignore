@@ -1,0 +1,10 @@
+# Installed and built files; recreated by `npm install` and `npm run build`.
+node_modules/
+www/
+# Copied in from www/ by `npx cap sync`.
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor-cordova-android-plugins/
+# The built app, copied here for easy installing.
+dist/

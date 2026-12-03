@@ -1,0 +1,13 @@
+{
+  "appId": "com.homeexpense.manager",
+  "appName": "Home Expense",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css"
+    }
+  }
+}

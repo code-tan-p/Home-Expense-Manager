@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Add staff')}"></head>
+<body>
+<header th:replace="~{fragments :: header('staff')}"></header>
+<main>
+    <h1>Add staff</h1>
+    <p class="actions noprint"><a class="btn tiny" th:href="@{/staff/list}">&larr; View staff</a></p>
+
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card">
+        <form th:action="@{/staff}" method="post">
+            <div class="form-grid">
+                <div><label for="name">Name</label><input id="name" type="text" name="name" required maxlength="100"></div>
+                <div><label for="jobName">Type of worker</label><input id="jobName" type="text" name="jobName" maxlength="50" placeholder="e.g. Cook, Cleaner, Gardener" required></div>
+                <div><label for="phone">Phone (optional)</label><input id="phone" type="text" name="phone" maxlength="30"></div>
+                <div><label for="start">Started on</label><input id="start" type="date" name="start" th:value="${today}" required></div>
+                <div><label for="payNote">Pay (optional)</label>
+                    <input id="payNote" type="text" name="payNote" maxlength="100" placeholder="e.g. 5000 per month"></div>
+            </div>
+            <p style="margin:1rem 0 0"><button class="btn primary" type="submit">Add worker</button></p>
+        </form>
+    </section>
+</main>
+</body>
+</html>
